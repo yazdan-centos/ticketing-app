@@ -1,0 +1,280 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link, useParams } from 'react-router-dom';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { useQuery } from '@tanstack/react-query';
+import styled from 'styled-components';
+import * as yup from 'yup';
+import { ApiRequestError } from '@/api/errors';
+import { queryKeys } from '@/api/queryKeys';
+import { Can, usePermission } from '@/auth';
+import { RoleBadge, TicketPriorityBadge, TicketStatusBadge } from '@/components/domain/Badges';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { EditIcon } from '@/components/ui/icons';
+import { Textarea } from '@/components/ui/Input';
+import { Card, PageHeader } from '@/components/ui/Layout';
+import { Select } from '@/components/ui/Select';
+import { LoadingBlock } from '@/components/ui/Spinner';
+import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { useDisclosure } from '@/hooks';
+import { enumLookup, staffOptions } from '@/services/optionsService';
+import { fa } from '@/i18n/fa';
+import { ticketService } from '@/services';
+import { TICKET_TRANSITIONS, type TicketComment, type TicketDetail } from '@/types';
+import { formatJalaliDateTime } from '@/utils/format';
+import { FileDropzone, formatBytes } from '@/data-table/components/fileDropzone';
+import { attachmentService } from '@/services/attachmentService';
+import { useToast } from '@/components/ui/ToastContext';
+import { getErrorMessage } from '@/api/errors';
+import { v } from '@/utils/validation';
+import { TicketFormModal } from './TicketFormModal';
+import { useTicketMutations } from './useTicketMutations';
+
+const Layout = styled.div`
+  display: grid;
+  gap: ${({ theme }) => theme.spacing[5]};
+  ${({ theme }) => theme.media.up.lg} { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+`;
+const Column = styled.div`display: grid; gap: ${({ theme }) => theme.spacing[5]};`;
+const Heading = styled.h2`font-size: ${({ theme }) => theme.typography.size.lg}; margin-block-end: ${({ theme }) => theme.spacing[4]};`;
+const Hint = styled.p`font-size: ${({ theme }) => theme.typography.size.xs}; color: ${({ theme }) => theme.colors.textMuted}; margin-block-end: ${({ theme }) => theme.spacing[3]};`;
+
+const Description = styled.p`white-space: pre-wrap; line-height: ${({ theme }) => theme.typography.lineHeight.relaxed};`;
+
+const Facts = styled.dl`
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: ${({ theme }) => `${theme.spacing[2]} ${theme.spacing[4]}`};
+  font-size: ${({ theme }) => theme.typography.size.sm};
+  dt { color: ${({ theme }) => theme.colors.textMuted}; }
+  dd { margin: 0; text-align: end; }
+`;
+
+const Bubble = styled.article<{ $internal: boolean; $staff: boolean }>`
+  padding: ${({ theme }) => theme.spacing[4]};
+  margin-block-end: ${({ theme }) => theme.spacing[3]};
+  border: 1px solid ${({ theme, $internal }) => ($internal ? theme.tones.warning.border : theme.colors.border)};
+  border-radius: ${({ theme }) => theme.radius.lg};
+  background: ${({ theme, $internal, $staff }) => ($internal ? theme.tones.warning.bg : $staff ? theme.colors.bg : theme.colors.surface)};
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: ${({ theme }) => theme.spacing[2]}; margin-block-end: ${({ theme }) => theme.spacing[2]}; font-size: ${({ theme }) => theme.typography.size.sm}; }
+  time { margin-inline-start: auto; color: ${({ theme }) => theme.colors.textMuted}; font-size: ${({ theme }) => theme.typography.size.xs}; }
+  p { white-space: pre-wrap; }
+`;
+
+const ButtonRow = styled.div`display: flex; flex-wrap: wrap; gap: ${({ theme }) => theme.spacing[2]};`;
+const AssignRow = styled.div`display: grid; gap: ${({ theme }) => theme.spacing[3]};`;
+
+const CommentItem = ({ comment }: { comment: TicketComment }) => {
+  const toast = useToast();
+  return (
+  <Bubble $internal={comment.internal} $staff={comment.authorRole !== 'CUSTOMER'}>
+    <header>
+      <strong>{comment.authorName}</strong>
+      <RoleBadge role={comment.authorRole} />
+      {comment.internal && <Badge tone="warning">{fa.tickets.internalBadge}</Badge>}
+      <time dateTime={comment.createdAt}>{formatJalaliDateTime(comment.createdAt)}</time>
+    </header>
+    <p>{comment.body}</p>
+    {comment.attachments?.map(file => (
+      <Button key={file.id} variant="ghost" size="sm" onClick={() => {
+        void attachmentService.download(comment.ticketId, file).catch(error => toast.error(getErrorMessage(error)));
+      }}>
+        <bdi>{file.fileName}</bdi> · {formatBytes(file.size)}
+      </Button>
+    ))}
+  </Bubble>
+  );
+};
+
+const composerSchema = yup.object({ body: v.text(4000) });
+type ComposerForm = yup.InferType<typeof composerSchema>;
+const composerResolver = yupResolver(composerSchema);
+
+interface ComposerProps { ticketId: number; internal: boolean; placeholder: string; submitLabel: string }
+
+const Composer = ({ ticketId, internal, placeholder, submitLabel }: ComposerProps) => {
+  const [files, setFiles] = useState<File[]>([]);
+  const [batch, setBatch] = useState(0);
+  const { addComment } = useTicketMutations();
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ComposerForm>({
+    resolver: composerResolver,
+    defaultValues: { body: '' },
+  });
+
+  const submit = handleSubmit(async ({ body }) => {
+    try {
+      await addComment.mutateAsync({ id: ticketId, payload: { body, internal }, files });
+      setFiles([]);
+      setBatch(previous => previous + 1);
+      reset({ body: '' });
+    } catch { /* error toast is shown by the mutation hook; keep the text */ }
+  });
+
+  return (
+    <form onSubmit={(event) => { void submit(event); }} noValidate>
+      <Textarea aria-label={placeholder} placeholder={placeholder} rows={3} error={errors.body?.message} {...register('body')} />
+      {!internal && (
+        <fieldset disabled={isSubmitting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <FileDropzone key={batch} disabled={isSubmitting} maxFiles={5} maxFileSize={10 * 1024 * 1024}
+            onFilesChange={setFiles} />
+        </fieldset>
+      )}
+      <div style={{ marginBlockStart: '0.75rem' }}>
+        <Button type="submit" loading={isSubmitting}>{submitLabel}</Button>
+      </div>
+    </form>
+  );
+};
+
+/** Public reply composer (internal notes have their own composer in the notes card). */
+const ReplyComposer = ({ ticketId }: { ticketId: number }) => <Composer ticketId={ticketId} internal={false} placeholder={fa.tickets.replyPlaceholder} submitLabel={fa.tickets.sendReply} />;
+
+const Body = ({ ticket }: { ticket: TicketDetail }) => {
+  const { can } = usePermission();
+  const { changeStatus, assign } = useTicketMutations();
+  const editModal = useDisclosure();
+  const staff = useQuery({ ...staffOptions, enabled: can('tickets.assign') });
+  const statuses = useQuery({ ...enumLookup('statuses'), enabled: can('tickets.changeStatus') });
+  const [assigneeDraft, setAssigneeDraft] = useState<string | null>(null);
+
+  const publicComments = ticket.comments.filter((c) => !c.internal);
+  const notes = ticket.comments.filter((c) => c.internal);
+  const nextStatuses = TICKET_TRANSITIONS[ticket.status].flatMap(status => {
+    const option = statuses.data?.find(item => item.value === status);
+    return option ? [{ status, label: option.lable }] : [];
+  });
+  const assigneeValue = assigneeDraft ?? String(ticket.assigneeId ?? '');
+  const assigneeChanged = assigneeValue !== String(ticket.assigneeId ?? '');
+
+  return (
+    <>
+      <PageHeader
+        title={`${ticket.title}`}
+        subtitle={ticket.code}
+        actions={(
+          <>
+            <Can permission="tickets.edit">
+              <Button variant="secondary" icon={<EditIcon />} onClick={editModal.open}>{fa.common.edit}</Button>
+            </Can>
+            <Link to="/tickets">{fa.tickets.backToList}</Link>
+          </>
+        )}
+      />
+
+      <Layout>
+        <Column>
+          <Card>
+            <Heading>{fa.tickets.description}</Heading>
+            <Description>{ticket.description}</Description>
+          </Card>
+
+          <Card>
+            <Heading>{fa.tickets.conversation}</Heading>
+            {publicComments.length === 0 ? <EmptyState title={fa.tickets.noComments} /> : publicComments.map((c) => <CommentItem key={c.id} comment={c} />)}
+            <Can permission="tickets.comment"><ReplyComposer ticketId={ticket.id} /></Can>
+          </Card>
+
+          <Can permission="tickets.internalNotes">
+            <Card>
+              <Heading>{fa.tickets.internalNotes}</Heading>
+              <Hint>{fa.tickets.internalHint}</Hint>
+              {notes.length === 0 ? <EmptyState title={fa.tickets.noInternalNotes} /> : notes.map((c) => <CommentItem key={c.id} comment={c} />)}
+              <Can permission="tickets.comment">
+                <Composer ticketId={ticket.id} internal placeholder={fa.tickets.notePlaceholder} submitLabel={fa.tickets.addNote} />
+              </Can>
+            </Card>
+          </Can>
+        </Column>
+
+        <Column>
+          <Card>
+            <Heading>{fa.tickets.info}</Heading>
+            <Facts>
+              <dt>{fa.tickets.status}</dt><dd><TicketStatusBadge status={ticket.status} /></dd>
+              <dt>{fa.tickets.priority}</dt><dd><TicketPriorityBadge priority={ticket.priority} /></dd>
+              <dt>{fa.tickets.category}</dt><dd>{ticket.categoryName}</dd>
+              <dt>{fa.tickets.customer}</dt><dd>{ticket.customerName}</dd>
+              <dt>{fa.tickets.contract}</dt><dd className="ltr">{ticket.contractCode ?? '—'}</dd>
+              <dt>{fa.tickets.assignee}</dt><dd>{ticket.assigneeName ?? fa.common.unassigned}</dd>
+              <dt>{fa.tickets.createdBy}</dt><dd>{ticket.createdByName}</dd>
+              <dt>{fa.common.createdAt}</dt><dd>{formatJalaliDateTime(ticket.createdAt)}</dd>
+              <dt>{fa.common.updatedAt}</dt><dd>{formatJalaliDateTime(ticket.updatedAt)}</dd>
+            </Facts>
+          </Card>
+
+          <Can anyOf={['tickets.changeStatus', 'tickets.assign']}>
+            <Card>
+              <Heading>{fa.tickets.statusSection}</Heading>
+              <Can permission="tickets.changeStatus">
+                <Hint>{fa.tickets.changeStatus}</Hint>
+                {statuses.isError ? <ErrorState onRetry={() => void statuses.refetch()} /> :
+                  statuses.isPending ? <LoadingBlock /> : nextStatuses.length === 0 ? <Hint>{fa.tickets.noTransitions}</Hint> : (
+                  <ButtonRow>
+                    {nextStatuses.map(({ status, label }) => (
+                      <Button
+                        key={status}
+                        size="sm"
+                        variant="secondary"
+                        loading={changeStatus.isPending && changeStatus.variables?.status === status}
+                        disabled={changeStatus.isPending}
+                        onClick={() => changeStatus.mutate({ id: ticket.id, status })}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </ButtonRow>
+                )}
+              </Can>
+
+              <Can permission="tickets.assign">
+                <AssignRow style={{ marginBlockStart: '1.25rem' }}>
+                  <Select
+                    label={fa.tickets.assign}
+                    placeholder={fa.common.unassigned}
+                    options={staff.data?.map(({ lable, value }) => ({ label: lable, value })) ?? []}
+                    value={assigneeValue}
+                    onChange={(event) => setAssigneeDraft(event.target.value)}
+                  />
+                  <div>
+                    <Button
+                      size="sm"
+                      disabled={!assigneeChanged}
+                      loading={assign.isPending}
+                      onClick={() => assign.mutate(
+                        { id: ticket.id, assigneeId: assigneeValue === '' ? null : Number(assigneeValue) },
+                        { onSuccess: () => setAssigneeDraft(null) },
+                      )}
+                    >
+                      {fa.tickets.assignAction}
+                    </Button>
+                  </div>
+                </AssignRow>
+              </Can>
+            </Card>
+          </Can>
+        </Column>
+      </Layout>
+
+      <TicketFormModal open={editModal.isOpen} ticket={ticket} onClose={editModal.close} />
+    </>
+  );
+};
+
+export const TicketDetailPage = () => {
+  const { id } = useParams();
+  const ticketId = Number(id);
+  const valid = Number.isInteger(ticketId) && ticketId > 0;
+  const query = useQuery({
+    queryKey: queryKeys.tickets.detail(ticketId),
+    queryFn: () => ticketService.get(ticketId),
+    enabled: valid,
+  });
+
+  if (!valid || (query.error instanceof ApiRequestError && query.error.status === 404)) {
+    return <ErrorState title={fa.tickets.notFound} hint="" />;
+  }
+  if (query.isPending) return <LoadingBlock />;
+  if (query.isError) return <ErrorState onRetry={() => { void query.refetch(); }} />;
+  return <Body key={ticketId} ticket={query.data} />;
+};

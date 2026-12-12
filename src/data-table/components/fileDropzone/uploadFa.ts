@@ -1,0 +1,32 @@
+import { formatNumber } from '@/utils/format';
+
+/** Persian copy of the file dropzone (merged into `fa.upload`). */
+export const uploadFa = {
+  title: 'پیوست‌ها',
+  headline: 'فایل‌ها یا پوشه‌ها را اینجا رها کنید',
+  headlineFilesOnly: 'فایل‌ها را اینجا رها کنید',
+  or: 'یا',
+  browse: 'انتخاب فایل',
+  browseFolder: 'انتخاب پوشه',
+  addFiles: 'افزودن فایل',
+  releaseToAdd: 'برای افزودن رها کنید',
+  moreFiles: 'فایل بیشتری را اینجا رها کنید یا',
+  cancelAll: 'لغو همه',
+  clearList: 'پاک کردن فهرست',
+  cancel: 'لغو',
+  retry: 'تلاش مجدد',
+  remove: 'حذف از فهرست',
+  queued: 'در صف',
+  canceled: 'لغو شد',
+  failed: 'بارگذاری ناموفق بود.',
+  uploaded: 'بارگذاری شد',
+  allDone: 'همه فایل‌ها بارگذاری شدند',
+  totalProgress: (loaded: string, total: string): string => `${loaded} از ${total}`,
+  summary: (count: number, size: string): string => `${formatNumber(count)} فایل · ${size}`,
+  maxSize: (size: string): string => `حداکثر حجم هر فایل: ${size}`,
+  fileTooLarge: (max: string): string => `حجم فایل بیشتر از ${max} است.`,
+  fileTypeNotAllowed: 'نوع این فایل مجاز نیست.',
+  tooManyFiles: (max: number): string => `حداکثر ${formatNumber(max)} فایل مجاز است.`,
+  added: (count: number): string => `${formatNumber(count)} فایل افزوده شد.`,
+  units: ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت'],
+} as const;

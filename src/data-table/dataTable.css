@@ -1,0 +1,466 @@
+/*
+ * Theming: override any of these --dt-* custom properties on :root, on a wrapper, or on .dt-root.
+ * Every usage carries a fallback, so nothing needs to be defined for the defaults to apply.
+ *
+ *   --dt-font-family           --dt-font-size            --dt-color-text
+ *   --dt-color-muted           --dt-color-bg             --dt-color-header-bg
+ *   --dt-color-border          --dt-color-hover          --dt-color-selected
+ *   --dt-color-primary         --dt-color-primary-contrast
+ *   --dt-color-focus           --dt-color-danger         --dt-radius
+ *   --dt-color-skeleton
+ *   --dt-cell-padding-x        --dt-cell-padding-y       --dt-popover-width
+ *   --dt-shadow                --dt-z-popover            --dt-max-height
+ */
+
+.dt-root,
+.dt-pagination,
+.dt-popover,
+.dt-datepicker {
+  box-sizing: border-box;
+  font-family: var(--dt-font-family, inherit);
+  font-size: var(--dt-font-size, 0.875rem);
+  color: var(--dt-color-text, #1f2430);
+}
+
+.dt-root *,
+.dt-pagination *,
+.dt-popover *,
+.dt-datepicker * {
+  box-sizing: border-box;
+}
+
+.dt-root {
+  position: relative;
+  background: var(--dt-color-bg, #ffffff);
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: var(--dt-radius, 8px);
+}
+
+/* Inside a card that already draws the frame, the table should not draw a second one. */
+.dt-root.dt-root--embedded {
+  border: 0;
+  border-radius: 0;
+}
+
+/*
+ * Fixed-height status line. It is always in the layout, so showing a refresh
+ * message or a row count never shifts the table below it.
+ */
+.dt-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-block-size: 2rem;
+  padding-inline: var(--dt-cell-padding-x, 0.75rem);
+  border-block-end: 1px solid var(--dt-color-border, #dfe3e8);
+  border-start-start-radius: var(--dt-radius, 8px);
+  border-start-end-radius: var(--dt-radius, 8px);
+  background: var(--dt-color-bg, #ffffff);
+  color: var(--dt-color-muted, #667085);
+  font-size: 0.85em;
+  line-height: 1.2;
+}
+
+.dt-status__message {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dt-status__action { flex: none; }
+
+/* ---------- Scroll area & table ---------- */
+
+.dt-scroll {
+  overflow: auto;
+  max-height: var(--dt-max-height, none);
+}
+
+.dt-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dt-caption {
+  padding: 0.75rem var(--dt-cell-padding-x, 0.75rem);
+  font-weight: 700;
+  text-align: start;
+}
+
+.dt-th,
+.dt-td {
+  padding: var(--dt-cell-padding-y, 0.6rem) var(--dt-cell-padding-x, 0.75rem);
+  border-block-end: 1px solid var(--dt-color-border, #dfe3e8);
+  vertical-align: middle;
+}
+
+.dt-th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--dt-color-header-bg, #f5f6f8);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dt-th__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dt-align-start { text-align: start; }
+.dt-align-center { text-align: center; }
+.dt-align-end { text-align: end; }
+.dt-align-center .dt-th__inner { justify-content: center; }
+.dt-align-end .dt-th__inner { justify-content: flex-end; }
+
+.dt-tr:hover > .dt-td { background: var(--dt-color-hover, #f1f5fb); }
+.dt-tr[data-selected='true'] > .dt-td { background: var(--dt-color-selected, #e4edfd); }
+.dt-tr--clickable { cursor: pointer; }
+
+.dt-th--select,
+.dt-td--select { inline-size: 2.5rem; text-align: center; }
+
+.dt-empty {
+  padding-block: 2rem;
+  text-align: center;
+  color: var(--dt-color-muted, #667085);
+}
+
+/* ---------- First-load placeholders ---------- */
+
+.dt-skeleton {
+  display: block;
+  block-size: 0.85em;
+  inline-size: 70%;
+  border-radius: 4px;
+  background: var(--dt-color-skeleton, rgba(102, 112, 133, 0.16));
+}
+
+.dt-tr--skeleton:hover > .dt-td { background: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dt-tr--skeleton .dt-skeleton { animation: dt-skeleton-pulse 1.2s ease-in-out infinite; }
+}
+
+@keyframes dt-skeleton-pulse {
+  50% { opacity: 0.45; }
+}
+
+.dt-selection-bar {
+  padding: 0.5rem var(--dt-cell-padding-x, 0.75rem);
+  color: var(--dt-color-muted, #667085);
+  border-block-start: 1px solid var(--dt-color-border, #dfe3e8);
+}
+
+.dt-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Sorting & filter trigger ---------- */
+
+.dt-sort-button,
+.dt-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  border-radius: calc(var(--dt-radius, 8px) / 2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dt-sort-button:hover,
+.dt-filter-trigger:hover { background: var(--dt-color-hover, #f1f5fb); }
+
+.dt-sort-icon { opacity: 0.9; }
+.dt-sort-icon__up,
+.dt-sort-icon__down { opacity: 0.3; }
+.dt-sort-icon[data-direction='asc'] .dt-sort-icon__up,
+.dt-sort-icon[data-direction='desc'] .dt-sort-icon__down {
+  opacity: 1;
+  color: var(--dt-color-primary, #2f6fed);
+}
+
+.dt-filter-trigger { color: var(--dt-color-muted, #667085); }
+.dt-filter-trigger[data-active='true'] { color: var(--dt-color-primary, #2f6fed); }
+
+/* ---------- Form controls & buttons ---------- */
+
+.dt-input,
+.dt-select,
+.dt-field-button {
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: calc(var(--dt-radius, 8px) / 1.5);
+  background: var(--dt-color-bg, #ffffff);
+  color: inherit;
+  font: inherit;
+}
+
+.dt-input--compact { inline-size: 5rem; }
+.dt-input[aria-invalid='true'] { border-color: var(--dt-color-danger, #c62828); }
+
+.dt-field-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: calc(var(--dt-radius, 8px) / 1.5);
+  background: var(--dt-color-bg, #ffffff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dt-btn:hover:not(:disabled) { background: var(--dt-color-hover, #f1f5fb); }
+.dt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.dt-btn--icon { padding: 0.35rem; min-inline-size: 2.25rem; }
+
+.dt-btn--primary {
+  background: var(--dt-color-primary, #2f6fed);
+  border-color: var(--dt-color-primary, #2f6fed);
+  color: var(--dt-color-primary-contrast, #ffffff);
+}
+.dt-btn--primary:hover:not(:disabled) { filter: brightness(0.95); background: var(--dt-color-primary, #2f6fed); }
+
+.dt-checkbox { inline-size: 1.05rem; block-size: 1.05rem; accent-color: var(--dt-color-primary, #2f6fed); }
+
+.dt-error { color: var(--dt-color-danger, #c62828); font-size: 0.8em; }
+
+.dt-icon { flex: none; }
+[dir='rtl'] .dt-icon--dir { transform: scaleX(-1); }
+
+.dt-root button:focus-visible,
+.dt-root input:focus-visible,
+.dt-root select:focus-visible,
+.dt-root [tabindex]:focus-visible,
+.dt-popover button:focus-visible,
+.dt-popover input:focus-visible,
+.dt-popover select:focus-visible,
+.dt-popover:focus-visible,
+.dt-pagination button:focus-visible,
+.dt-pagination input:focus-visible,
+.dt-pagination select:focus-visible,
+.dt-datepicker button:focus-visible {
+  outline: 2px solid var(--dt-color-focus, #2f6fed);
+  outline-offset: 2px;
+}
+
+/* ---------- Popover ---------- */
+
+.dt-popover {
+  z-index: var(--dt-z-popover, 1000);
+  inline-size: var(--dt-popover-width, 18rem);
+  max-inline-size: calc(100vw - 1rem);
+  max-block-size: min(80vh, 32rem);
+  overflow: auto;
+  top: 0;
+  left: 0;
+  padding: 0.75rem;
+  background: var(--dt-color-bg, #ffffff);
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: var(--dt-radius, 8px);
+  box-shadow: var(--dt-shadow, 0 8px 24px rgba(16, 24, 40, 0.16));
+}
+
+.dt-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.5rem;
+}
+
+.dt-popover__title { margin: 0; font-size: 1em; font-weight: 700; }
+.dt-popover__body { display: flex; flex-direction: column; gap: 0.65rem; }
+.dt-popover__field { display: flex; flex-direction: column; gap: 0.25rem; }
+.dt-popover__label { color: var(--dt-color-muted, #667085); font-size: 0.85em; }
+.dt-popover__footer { display: flex; gap: 0.5rem; justify-content: flex-start; }
+
+/* ---------- Jalali date picker ---------- */
+
+.dt-datepicker {
+  padding: 0.5rem;
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: var(--dt-radius, 8px);
+  background: var(--dt-color-bg, #ffffff);
+}
+
+.dt-datepicker__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block-end: 0.5rem;
+}
+
+.dt-datepicker__title {
+  flex: 1;
+  min-block-size: 2.25rem;
+  border: 0;
+  border-radius: calc(var(--dt-radius, 8px) / 2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dt-datepicker__title:hover { background: var(--dt-color-hover, #f1f5fb); }
+
+.dt-datepicker__grid { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
+.dt-datepicker__grid th {
+  padding: 0.25rem 0;
+  color: var(--dt-color-muted, #667085);
+  font-size: 0.8em;
+  font-weight: 600;
+  text-align: center;
+}
+.dt-datepicker__grid td { padding: 1px; text-align: center; }
+
+.dt-datepicker__day,
+.dt-datepicker__month {
+  inline-size: 100%;
+  min-block-size: 2rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--dt-radius, 8px) / 2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dt-datepicker__day:hover,
+.dt-datepicker__month:hover { background: var(--dt-color-hover, #f1f5fb); }
+.dt-datepicker__day.is-holiday { color: var(--dt-color-danger, #c62828); }
+.dt-datepicker__day.is-today { border-color: var(--dt-color-primary, #2f6fed); }
+.dt-datepicker__day.is-selected,
+.dt-datepicker__month[aria-pressed='true'] {
+  background: var(--dt-color-primary, #2f6fed);
+  color: var(--dt-color-primary-contrast, #ffffff);
+}
+
+.dt-datepicker__months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; }
+.dt-datepicker__footer { display: flex; justify-content: space-between; gap: 0.5rem; margin-block-start: 0.5rem; }
+
+/* ---------- Pagination ---------- */
+
+.dt-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.6rem var(--dt-cell-padding-x, 0.75rem);
+  border-block-start: 1px solid var(--dt-color-border, #dfe3e8);
+}
+
+.dt-pagination__size,
+.dt-pagination__jump,
+.dt-pagination__controls { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+.dt-pagination__size .dt-select { inline-size: auto; }
+.dt-pagination__range { margin: 0; color: var(--dt-color-muted, #667085); }
+.dt-pagination__page { min-inline-size: 6.5rem; text-align: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dt-btn,
+  .dt-sort-button,
+  .dt-filter-trigger,
+  .dt-tr > .dt-td { transition: background-color 0.12s ease; }
+}
+
+/* ---------- Bulk actions ---------- */
+
+.dt-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem var(--dt-cell-padding-x, 0.75rem);
+  border-block-end: 1px solid var(--dt-color-border, #dfe3e8);
+  background: var(--dt-color-bg, #ffffff);
+}
+
+.dt-bulk__count { margin-inline-end: auto; font-weight: 600; }
+.dt-bulk__count[data-empty='true'] { color: var(--dt-color-muted, #667085); font-weight: 400; }
+
+.dt-bulk__menu { position: relative; }
+
+.dt-bulk__list {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: var(--dt-z-popover, 20);
+  min-inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: calc(var(--dt-radius, 8px) / 1.5);
+  background: var(--dt-color-bg, #ffffff);
+  box-shadow: var(--dt-shadow, 0 8px 24px rgba(16, 24, 40, 0.16));
+}
+
+.dt-bulk__item {
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--dt-radius, 8px) / 2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dt-bulk__item:hover,
+.dt-bulk__item:focus-visible { background: var(--dt-color-hover, #f1f5fb); }
+
+/* aria-disabled keeps keyboard focus on the button when the selection empties. */
+.dt-btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.dt-btn[aria-disabled='true']:hover { background: var(--dt-color-bg, #ffffff); }
+
+.dt-btn--danger { color: var(--dt-color-danger, #c62828); border-color: currentColor; }
+.dt-btn--danger:hover:not([aria-disabled='true']) { background: rgba(198, 40, 40, 0.08); }
+
+.dt-dialog {
+  max-inline-size: min(28rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--dt-color-border, #dfe3e8);
+  border-radius: var(--dt-radius, 8px);
+  background: var(--dt-color-bg, #ffffff);
+  color: var(--dt-color-text, #1f2430);
+  font-family: var(--dt-font-family, inherit);
+  box-shadow: var(--dt-shadow, 0 8px 24px rgba(16, 24, 40, 0.16));
+}
+.dt-dialog::backdrop { background: rgba(16, 24, 40, 0.45); }
+.dt-dialog__title { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.dt-dialog__message { margin: 0 0 1rem; line-height: 1.7; }
+.dt-dialog__actions { display: flex; gap: 0.5rem; justify-content: flex-start; }
