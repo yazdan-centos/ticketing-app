@@ -1,12 +1,22 @@
-import { useEffect, useState } from 'react';
-import { fa } from '@/i18n/fa';
-import { isoToJalaliInput, jalaliInputToIso, toPersianDigits } from '@/utils/format';
-import type { FieldChromeProps } from './Field';
-import { Input } from './Input';
+import { useState } from 'react';
+import styled from 'styled-components';
+import { CalendarIcon } from '@/data-table/components/icons';
+import { JalaliDatePicker } from '@/data-table/components/JalaliDatePicker';
+import { faLabels } from '@/data-table/locale';
+import { formatJalali } from '@/data-table/utils/jalaliDate';
+import { controlStyles, describedBy, Field, useFieldIds, type FieldChromeProps } from './Field';
+import { Modal } from './Modal';
+
+const DateButton = styled.button<{ $invalid?: boolean }>`
+  ${controlStyles}
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+`;
 
 export interface JalaliDateInputProps extends FieldChromeProps {
   name?: string;
-  /** ISO `yyyy-MM-dd` (Gregorian) or `""`. The wire/form value is always ISO; the user types Jalali. */
+  /** Gregorian ISO date (`yyyy-MM-dd`) or an empty string. */
   value: string;
   onChange: (iso: string) => void;
   onBlur?: () => void;
@@ -14,46 +24,39 @@ export interface JalaliDateInputProps extends FieldChromeProps {
   placeholder?: string;
 }
 
-/** Text input for Jalali dates (`۱۴۰۵/۰۹/۲۵`) that reports a Gregorian ISO string (or `""` while invalid). */
 export const JalaliDateInput = ({
   value, onChange, onBlur, label, error, hint, required, name, disabled, placeholder,
 }: JalaliDateInputProps) => {
-  const [text, setText] = useState(() => isoToJalaliInput(value));
-  const [touched, setTouched] = useState(false);
+  const [open, setOpen] = useState(false);
+  const ids = useFieldIds();
+  const valueId = `${ids.id}-value`;
 
-  // Keep the visible text in sync when the form resets / value is set programmatically.
-  useEffect(() => {
-    if ((jalaliInputToIso(text) ?? '') !== value) setText(isoToJalaliInput(value));
-    // `text` intentionally omitted: only external value changes should overwrite what the user is typing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  const localError = touched && text.trim() !== '' && jalaliInputToIso(text) === null ? fa.validation.jalaliDate : undefined;
+  const closePicker = () => {
+    setOpen(false);
+    onBlur?.();
+  };
 
   return (
-    <Input
-      ltr
-      name={name}
-      label={label}
-      hint={hint ?? fa.common.dateHint}
-      required={required}
-      disabled={disabled}
-      inputMode="numeric"
-      autoComplete="off"
-      placeholder={placeholder ?? fa.common.dateHint}
-      value={text}
-      error={error ?? localError}
-      onChange={(event) => {
-        const raw = event.target.value;
-        setText(raw);
-        onChange(jalaliInputToIso(raw) ?? '');
-      }}
-      onBlur={() => {
-        setTouched(true);
-        const iso = jalaliInputToIso(text);
-        if (iso) setText(toPersianDigits(isoToJalaliInput(iso)));
-        onBlur?.();
-      }}
-    />
+    <Field ids={ids} label={label} error={error} hint={hint} required={required}>
+      <DateButton
+        id={ids.id}
+        type="button"
+        name={name}
+        disabled={disabled}
+        $invalid={Boolean(error)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[valueId, describedBy(ids, { error, hint })].filter(Boolean).join(' ')}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        onBlur={() => { if (!open) onBlur?.(); }}
+      >
+        <span id={valueId} dir="auto">{formatJalali(value) || placeholder || faLabels.selectDate}</span>
+        <CalendarIcon />
+      </DateButton>
+      <Modal open={open} size="sm" title={label ?? faLabels.datePicker} onClose={closePicker}>
+        <JalaliDatePicker value={value || null} onChange={(iso) => onChange(iso ?? '')} onClose={closePicker} />
+      </Modal>
+    </Field>
   );
 };

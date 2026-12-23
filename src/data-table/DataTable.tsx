@@ -106,6 +106,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     toggleSort,
     setColumnFilter,
     clearColumnFilter,
+    clearAllFilters,
     setPage,
     setPageSize,
     toggleRow,
@@ -171,11 +172,19 @@ export function DataTable<T>(props: DataTableProps<T>) {
         Always rendered, so the message swap never changes the layout around the
         table. `aria-live` keeps the row count and the refresh state announced.
       */}
-      <div className="dt-status" role="status" aria-live="polite" aria-atomic="true">
-        <span className="dt-status__message" title={statusText || undefined}>
+      <div className="dt-status">
+        <span className="dt-status__message" role="status" aria-atomic="true" title={statusText || undefined}>
           {statusText}
         </span>
         {statusAction ? <span className="dt-status__action">{statusAction}</span> : null}
+        <button
+          type="button"
+          className="dt-btn dt-status__action"
+          onClick={clearAllFilters}
+          disabled={Object.keys(state.filters).length === 0}
+        >
+          {l.clearAllFilters}
+        </button>
       </div>
       {selectable && bulkActions ? bulkActions : null}
       <div className="dt-scroll" role="region" aria-label={accessibleName} tabIndex={0}>

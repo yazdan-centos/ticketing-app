@@ -7,7 +7,7 @@ import styled from 'styled-components';
 import * as yup from 'yup';
 import { ApiRequestError } from '@/api/errors';
 import { queryKeys } from '@/api/queryKeys';
-import { Can, usePermission } from '@/auth';
+import { Can, useAuth, usePermission } from '@/auth';
 import { RoleBadge, TicketPriorityBadge, TicketStatusBadge } from '@/components/domain/Badges';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -131,6 +131,7 @@ const Composer = ({ ticketId, internal, placeholder, submitLabel }: ComposerProp
 const ReplyComposer = ({ ticketId }: { ticketId: number }) => <Composer ticketId={ticketId} internal={false} placeholder={fa.tickets.replyPlaceholder} submitLabel={fa.tickets.sendReply} />;
 
 const Body = ({ ticket }: { ticket: TicketDetail }) => {
+  const { user } = useAuth();
   const { can } = usePermission();
   const { changeStatus, assign } = useTicketMutations();
   const editModal = useDisclosure();
@@ -191,8 +192,12 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
           <Card>
             <Heading>{fa.tickets.info}</Heading>
             <Facts>
-              <dt>{fa.tickets.status}</dt><dd><TicketStatusBadge status={ticket.status} /></dd>
-              <dt>{fa.tickets.priority}</dt><dd><TicketPriorityBadge priority={ticket.priority} /></dd>
+              {user && user.role !== 'CUSTOMER' && (
+                <>
+                  <dt>{fa.tickets.status}</dt><dd><TicketStatusBadge status={ticket.status} /></dd>
+                  <dt>{fa.tickets.priority}</dt><dd><TicketPriorityBadge priority={ticket.priority} /></dd>
+                </>
+              )}
               <dt>{fa.tickets.category}</dt><dd>{ticket.categoryName}</dd>
               <dt>{fa.tickets.customer}</dt><dd>{ticket.customerName}</dd>
               <dt>{fa.tickets.contract}</dt><dd className="ltr">{ticket.contractCode ?? '—'}</dd>

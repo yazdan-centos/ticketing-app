@@ -63,6 +63,7 @@ export interface Contract {
   endDate: IsoDate;
   sla: SlaLevel;
   status: ContractStatus;
+  scanFilename: string | null;
   createdAt: IsoDateTime;
 }
 

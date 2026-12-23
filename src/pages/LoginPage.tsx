@@ -23,6 +23,7 @@ type LoginForm = yup.InferType<typeof schema>;
 const Page = styled.div`
   display: grid;
   min-height: 100vh;
+  background: ${({ theme }) => theme.colors.bg};
   ${({ theme }) => theme.media.up.lg} { grid-template-columns: 1fr 1fr; }
 `;
 
@@ -32,7 +33,9 @@ const BrandPanel = styled.aside`
   justify-content: center;
   gap: ${({ theme }) => theme.spacing[4]};
   padding: ${({ theme }) => theme.spacing[16]};
-  background: linear-gradient(160deg, ${({ theme }) => theme.palette.primary[700]}, ${({ theme }) => theme.palette.primary[950]});
+  background:
+    radial-gradient(ellipse at bottom left, rgba(42, 196, 190, 0.12), transparent 60%),
+    linear-gradient(145deg, ${({ theme }) => theme.palette.primary[800]}, ${({ theme }) => theme.palette.primary[900]});
   color: #fff;
   h2 { font-size: ${({ theme }) => theme.typography.size['3xl']}; }
   p { color: ${({ theme }) => theme.palette.primary[100]}; font-size: ${({ theme }) => theme.typography.size.lg}; max-width: 420px; }
@@ -44,6 +47,7 @@ const FormPanel = styled.main`
   display: grid;
   place-items: center;
   padding: ${({ theme }) => theme.spacing[6]};
+  background: ${({ theme }) => theme.colors.surface};
 `;
 
 const Panel = styled.div`

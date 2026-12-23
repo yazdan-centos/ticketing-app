@@ -27,6 +27,7 @@ export interface DataTableLabels {
   datePicker: string;
   today: string;
   clear: string;
+  clearAllFilters: string;
   prevMonth: string;
   nextMonth: string;
   prevYear: string;
@@ -108,6 +109,7 @@ export const faLabels: DataTableLabels = {
   datePicker: 'تقویم شمسی',
   today: 'امروز',
   clear: 'پاک کردن',
+  clearAllFilters: 'حذف همه فیلترها',
   prevMonth: 'ماه قبل',
   nextMonth: 'ماه بعد',
   prevYear: 'سال قبل',

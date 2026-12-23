@@ -13,7 +13,7 @@ npm run dev          # open the printed URL, log in with a backend account
 
 ## API connection
 
-Set `VITE_API_BASE_URL` to the backend API URL before starting Vite or building for production. The default is `http://localhost:8080/api`.
+`VITE_API_BASE_URL` defaults to `/api`. Vite proxies local API requests to `127.0.0.1:8089`. In production, Nginx forwards the same path to Spring Boot. Rebuild after changing the value.
 
 ## REST contract (what the Spring Boot controllers must expose)
 | Endpoint | Permission |

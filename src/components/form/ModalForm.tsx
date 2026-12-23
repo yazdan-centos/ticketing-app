@@ -23,6 +23,7 @@ export interface ModalFormProps<TForm extends FieldValues, TResult = unknown> {
   /** Persist the values (typically a React Query `mutateAsync`, which also invalidates caches). Throw to keep the modal open. */
   onSubmit: (values: TForm) => Promise<TResult>;
   onSuccess?: (result: TResult) => void;
+  closeOnSuccess?: boolean;
   submitLabel?: string;
   size?: ModalSize;
   /** Show a spinner instead of the fields (e.g. while an entity is being fetched). */
@@ -45,7 +46,7 @@ const Fields = styled.div`display: flex; flex-direction: column; gap: ${({ theme
  * state is created fresh on every open and discarded on close (reset-on-open/close by construction).
  */
 const ModalFormBody = <TForm extends FieldValues, TResult>({
-  title, description, onClose, resolver, defaultValues, onSubmit, onSuccess, submitLabel = fa.common.save,
+  title, description, onClose, resolver, defaultValues, onSubmit, onSuccess, closeOnSuccess = true, submitLabel = fa.common.save,
   size = 'md', isLoading = false, resetKey, children,
 }: Omit<ModalFormProps<TForm, TResult>, 'open'>) => {
   const formId = useId();
@@ -71,7 +72,7 @@ const ModalFormBody = <TForm extends FieldValues, TResult>({
     try {
       const result = await onSubmit(values);
       onSuccess?.(result);
-      onClose();
+      if (closeOnSuccess) onClose();
     } catch (error: unknown) {
       // Server-side validation → attach to the matching field; anything else → banner.
       const known = Object.keys(form.getValues());

@@ -76,6 +76,7 @@ export const ContractsPage = () => {
       <ContractFormModal
         open={dialogs.form.open}
         contract={dialogs.form.entity}
+        onScanSaved={dialogs.openEdit}
         onClose={dialogs.closeForm}
         onSubmit={(id, payload) => (id === null ? create.mutateAsync(payload) : update.mutateAsync({ id, payload }))}
       />

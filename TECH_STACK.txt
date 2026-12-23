@@ -1,0 +1,49 @@
+Persian Ticketing App - Tech Stack and Packages
+================================================
+
+Tech Stack
+----------
+- Language: TypeScript (~5.6)
+- UI framework: React 18 (react, react-dom)
+- Build tool / dev server: Vite 5 with @vitejs/plugin-react
+- Routing: react-router-dom 6
+- Data fetching: axios + @tanstack/react-query 5
+- Forms and validation: react-hook-form + yup (via @hookform/resolvers)
+- Styling: styled-components 6
+- Localization: Persian (RTL), Jalali calendar, Vazirmatn font
+- Export: PDF and Excel
+
+Runtime Dependencies
+--------------------
+- @hookform/resolvers ^3.9.0  - connects validation schemas to react-hook-form
+- @tanstack/react-query ^5.59.0 - server state and caching
+- axios ^1.7.7                - HTTP client
+- dayjs ^1.11.13              - date handling
+- jalaliday ^2.3.0            - Jalali (Persian) calendar plugin for dayjs
+- jspdf ^4.2.1                - PDF generation
+- jspdf-autotable ^5.0.9      - tables in PDFs
+- react ^18.3.1               - UI library
+- react-dom ^18.3.1           - DOM renderer
+- react-hook-form ^7.53.0     - form state management
+- react-router-dom ^6.27.0    - client-side routing
+- react-select ^5.10.2        - select/dropdown component
+- styled-components ^6.1.13   - CSS-in-JS
+- vazirmatn ^33.0.3           - Persian font
+- xlsx ^0.18.5                - Excel import/export
+- yup ^1.4.0                  - schema validation
+
+Dev Dependencies
+----------------
+- @types/node ^22.7.5
+- @types/react ^18.3.11
+- @types/react-dom ^18.3.0
+- @vitejs/plugin-react ^4.3.2
+- typescript ~5.6.2
+- vite ^5.4.8
+
+Scripts
+-------
+- npm run dev        - start Vite dev server
+- npm run build      - type-check then production build
+- npm run preview    - preview production build
+- npm run typecheck  - tsc --noEmit

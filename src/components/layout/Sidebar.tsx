@@ -109,13 +109,15 @@ export const Sidebar = ({ isDesktop, collapsed, open, onNavigate }: SidebarProps
   const { user, logout } = useAuth();
   const { can } = usePermission();
   const compact = isDesktop && collapsed;
-  const groups = getVisibleNavGroups(can);
+  const groups = getVisibleNavGroups((permission) =>
+    (user?.role !== 'CUSTOMER' || permission === 'tickets.view') && can(permission)
+  );
 
   return (
     <Aside id="app-sidebar" $desktop={isDesktop} $collapsed={collapsed} $open={open} aria-label={fa.app.mainNavigation}>
       <Brand $compact={compact}>
         <LogoMark>
-            <img  src="src/assets/img/logo.png" style={{ width: '100%', height: '100%' }} alt={fa.app.name} />
+            <img  src="src/assets/img/mapna-logo.png" style={{ width: '100%', height: '100%' }} alt={fa.app.name} />
         </LogoMark>
         {!compact && <span>{fa.app.name}</span>}
       </Brand>

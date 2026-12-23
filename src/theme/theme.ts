@@ -74,6 +74,7 @@ export const theme = {
       xl: '@media (min-width: 1280px)',
     },
     down: {
+
       sm: '@media (max-width: 639.98px)',
       md: '@media (max-width: 767.98px)',
       lg: '@media (max-width: 1023.98px)',
