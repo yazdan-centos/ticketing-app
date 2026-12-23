@@ -13,7 +13,7 @@ export interface MatrixColumn {
   has: (key: PermissionKey) => boolean;
   /** Omit for a read-only column. */
   onToggle?: (key: PermissionKey, value: boolean) => void;
-  /** Cells that can never be changed (e.g. the admin's own `permissions.manage`). */
+  /** Cells that can never be changed (e.g. the admin's own `permissions.*`). */
   isLocked?: (key: PermissionKey) => boolean;
 }
 

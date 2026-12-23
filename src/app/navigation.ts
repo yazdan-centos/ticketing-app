@@ -24,7 +24,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'customers', path: '/customers', label: fa.nav.customers, icon: BuildingIcon, permission: 'customers.view', group: 'basicData' },
   { key: 'contracts', path: '/contracts', label: fa.nav.contracts, icon: FileTextIcon, permission: 'contracts.view', group: 'basicData' },
   { key: 'categories', path: '/categories', label: fa.nav.categories, icon: TagIcon, permission: 'categories.view', group: 'basicData' },
-  { key: 'permissions', path: '/permissions', label: fa.nav.permissions, icon: ShieldIcon, permission: 'permissions.manage', group: 'accessControl' },
+  { key: 'permissions', path: '/permissions', label: fa.nav.permissions, icon: ShieldIcon, permission: 'permissions.view', group: 'accessControl' },
 ];
 
 const GROUP_TITLES: Record<NavGroupKey, string | null> = {

@@ -46,8 +46,10 @@ export const UsersPage = () => {
       key: 'actions', title: fa.common.actions, type: 'custom', align: 'end', width: '110px',
       render: (_, u) => (
         <RowActions>
-          <Can permission="users.manage">
+          <Can permission="users.edit">
             <IconButton label={fa.common.edit} onClick={() => dialogs.openEdit(u)}><EditIcon /></IconButton>
+          </Can>
+          <Can permission="users.delete">
             {u.id !== me?.id && <IconButton label={fa.common.delete} tone="danger" onClick={() => dialogs.askDelete(u)}><TrashIcon /></IconButton>}
           </Can>
         </RowActions>
@@ -59,7 +61,7 @@ export const UsersPage = () => {
     <>
       <PageHeader
         title={fa.users.title}
-        actions={<Can permission="users.manage"><Button icon={<PlusIcon />} onClick={dialogs.openCreate}>{fa.users.newUser}</Button></Can>}
+        actions={<Can permission="users.create"><Button icon={<PlusIcon />} onClick={dialogs.openCreate}>{fa.users.newUser}</Button></Can>}
       />
       <Card $padded={false}>
         <DataTable

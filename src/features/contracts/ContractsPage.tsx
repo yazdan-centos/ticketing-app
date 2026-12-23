@@ -44,8 +44,10 @@ export const ContractsPage = () => {
       key: 'actions', title: fa.common.actions, type: 'custom', align: 'end', width: '110px',
       render: (_, c) => (
         <RowActions>
-          <Can permission="contracts.manage">
+          <Can permission="contracts.edit">
             <IconButton label={fa.common.edit} onClick={() => dialogs.openEdit(c)}><EditIcon /></IconButton>
+          </Can>
+          <Can permission="contracts.delete">
             <IconButton label={fa.common.delete} tone="danger" onClick={() => dialogs.askDelete(c)}><TrashIcon /></IconButton>
           </Can>
         </RowActions>
@@ -57,7 +59,7 @@ export const ContractsPage = () => {
     <>
       <PageHeader
         title={fa.contracts.title}
-        actions={<Can permission="contracts.manage"><Button icon={<PlusIcon />} onClick={dialogs.openCreate}>{fa.contracts.newContract}</Button></Can>}
+        actions={<Can permission="contracts.create"><Button icon={<PlusIcon />} onClick={dialogs.openCreate}>{fa.contracts.newContract}</Button></Can>}
       />
       <Card $padded={false}>
         <DataTable
@@ -76,7 +78,6 @@ export const ContractsPage = () => {
       <ContractFormModal
         open={dialogs.form.open}
         contract={dialogs.form.entity}
-        onScanSaved={dialogs.openEdit}
         onClose={dialogs.closeForm}
         onSubmit={(id, payload) => (id === null ? create.mutateAsync(payload) : update.mutateAsync({ id, payload }))}
       />

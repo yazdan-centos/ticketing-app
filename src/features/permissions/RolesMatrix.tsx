@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { getErrorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/queryKeys';
-import { useAuth } from '@/auth';
+import { useAuth, usePermission } from '@/auth';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Layout';
 import { LoadingBlock } from '@/components/ui/Spinner';
@@ -40,6 +40,8 @@ export const RolesMatrix = () => {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { refreshUser } = useAuth();
+  const { can } = usePermission();
+  const canEdit = can('permissions.edit');
   const query = useQuery({ queryKey: queryKeys.permissions.roles, queryFn: permissionService.listRoles });
   const [draft, setDraft] = useState<Draft | null>(null);
 
@@ -50,7 +52,7 @@ export const RolesMatrix = () => {
 
   const save = useMutation({
     mutationFn: async () => {
-      if (!draft) return;
+      if (!draft || !canEdit) return;
       await Promise.all(changedRoles.map((role) => permissionService.updateRole(role, {
         permissions: ALL_PERMISSIONS.filter((key) => draft[role].has(key)),
       })));
@@ -78,8 +80,8 @@ export const RolesMatrix = () => {
     id: role,
     header: fa.roles[role],
     has: (key) => draft[role].has(key),
-    onToggle: (key, value) => toggle(role, key, value),
-    isLocked: role === 'ADMIN' ? (key) => key === 'permissions.manage' : undefined,
+    onToggle: canEdit ? (key, value) => toggle(role, key, value) : undefined,
+    isLocked: role === 'ADMIN' ? (key) => key.startsWith('permissions.') : undefined,
   }));
 
   return (
@@ -87,10 +89,10 @@ export const RolesMatrix = () => {
       <PermissionMatrixTable columns={columns} />
       <Footer>
         <span className="hint">{changedRoles.length > 0 ? fa.common.unsavedChanges : fa.permissions.adminLocked}</span>
-        <Button variant="secondary" disabled={changedRoles.length === 0 || save.isPending} onClick={() => setDraft(server)}>
+        <Button variant="secondary" disabled={!canEdit || changedRoles.length === 0 || save.isPending} onClick={() => setDraft(server)}>
           {fa.permissions.discardChanges}
         </Button>
-        <Button disabled={changedRoles.length === 0} loading={save.isPending} onClick={() => save.mutate()}>
+        <Button disabled={!canEdit || changedRoles.length === 0} loading={save.isPending} onClick={() => save.mutate()}>
           {fa.permissions.saveChanges}
         </Button>
       </Footer>

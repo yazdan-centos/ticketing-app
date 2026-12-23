@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { getErrorMessage } from '@/api/errors';
 import { queryKeys } from '@/api/queryKeys';
-import { useAuth } from '@/auth';
+import { useAuth, usePermission } from '@/auth';
 import { RoleBadge } from '@/components/domain/Badges';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -43,6 +43,8 @@ export const UserMatrix = () => {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { refreshUser } = useAuth();
+  const { can } = usePermission();
+  const canEdit = can('permissions.edit');
   const [userId, setUserId] = useState('');
   const id = userId === '' ? null : Number(userId);
 
@@ -65,10 +67,13 @@ export const UserMatrix = () => {
   const dirty = detail.data ? !sameSet(draft, serverSet) : false;
 
   const save = useMutation({
-    mutationFn: () => permissionService.updateUser(id ?? 0, {
-      granted: ALL_PERMISSIONS.filter((key) => draft.has(key) && !roleSet.has(key)),
-      revoked: ALL_PERMISSIONS.filter((key) => !draft.has(key) && roleSet.has(key)),
-    }),
+    mutationFn: async () => {
+      if (!canEdit) return;
+      await permissionService.updateUser(id ?? 0, {
+        granted: ALL_PERMISSIONS.filter((key) => draft.has(key) && !roleSet.has(key)),
+        revoked: ALL_PERMISSIONS.filter((key) => !draft.has(key) && roleSet.has(key)),
+      });
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.permissions.all });
       await refreshUser();
@@ -90,8 +95,8 @@ export const UserMatrix = () => {
       id: 'effective',
       header: fa.permissions.effective,
       has: (key) => draft.has(key),
-      onToggle: toggle,
-      isLocked: detail.data?.role === 'ADMIN' ? (key) => key === 'permissions.manage' : undefined,
+      onToggle: canEdit ? toggle : undefined,
+      isLocked: detail.data?.role === 'ADMIN' ? (key) => key.startsWith('permissions.') : undefined,
     },
   ];
 
@@ -128,13 +133,13 @@ export const UserMatrix = () => {
           />
           <Footer>
             <span className="hint">{dirty ? fa.common.unsavedChanges : ''}</span>
-            <Button variant="ghost" disabled={save.isPending} onClick={() => setDraft(new Set(detail.data.rolePermissions))}>
+            <Button variant="ghost" disabled={!canEdit || save.isPending} onClick={() => setDraft(new Set(detail.data.rolePermissions))}>
               {fa.permissions.resetOverrides}
             </Button>
-            <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => setDraft(new Set(detail.data.effective))}>
+            <Button variant="secondary" disabled={!canEdit || !dirty || save.isPending} onClick={() => setDraft(new Set(detail.data.effective))}>
               {fa.permissions.discardChanges}
             </Button>
-            <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>
+            <Button disabled={!canEdit || !dirty} loading={save.isPending} onClick={() => save.mutate()}>
               {fa.permissions.saveChanges}
             </Button>
           </Footer>

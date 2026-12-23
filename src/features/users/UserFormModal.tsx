@@ -6,7 +6,6 @@ import { ModalForm } from '@/components/form';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Input } from '@/components/ui/Input';
 import { FormGrid } from '@/components/ui/Layout';
-import { Select } from '@/components/ui/Select';
 import { AsyncSelect } from '@/components/ui/AsyncSelect';
 import { customerOptions } from '@/services/optionsService';
 import { fa } from '@/i18n/fa';
@@ -29,7 +28,10 @@ const buildSchema = (isEdit: boolean) => yup.object({
 type UserForm = yup.InferType<ReturnType<typeof buildSchema>>;
 
 const resolvers = { create: yupResolver(buildSchema(false)), edit: yupResolver(buildSchema(true)) };
-const roleOptions = ROLES.map((value) => ({ value, label: fa.roles[value] }));
+const roleOptions = {
+  queryKey: ['options', 'roles'],
+  queryFn: async () => ROLES.map((value) => ({ lable: fa.roles[value], value })),
+};
 
 interface FieldsProps {
   form: UseFormReturn<UserForm>;
@@ -46,7 +48,7 @@ const Fields = ({ form, isEdit }: FieldsProps) => {
       <Input ltr label={fa.users.username} required autoComplete="off" error={errors.username?.message} {...register('username')} />
       <Input ltr type="email" label={fa.users.email} required error={errors.email?.message} {...register('email')} />
       <Input ltr label={fa.users.phone} inputMode="tel" error={errors.phone?.message} {...register('phone')} />
-      <Select label={fa.users.role} required placeholder={false} options={roleOptions} error={errors.role?.message} {...register('role')} />
+      <AsyncSelect control={control} name="role" label={fa.users.role} required source={roleOptions} />
       {role === 'CUSTOMER' ? (
         <AsyncSelect control={control} name="customerId" label={fa.users.customer} required source={customerOptions} />
       ) : <div />}

@@ -38,8 +38,10 @@ export const CategoriesPage = () => {
       key: 'actions', title: fa.common.actions, type: 'custom', align: 'end', width: '110px',
       render: (_, c) => (
         <RowActions>
-          <Can permission="categories.manage">
+          <Can permission="categories.edit">
             <IconButton label={fa.common.edit} onClick={() => dialogs.openEdit(c)}><EditIcon /></IconButton>
+          </Can>
+          <Can permission="categories.delete">
             <IconButton label={fa.common.delete} tone="danger" onClick={() => dialogs.askDelete(c)}><TrashIcon /></IconButton>
           </Can>
         </RowActions>
@@ -51,7 +53,7 @@ export const CategoriesPage = () => {
     <>
       <PageHeader
         title={fa.categories.title}
-        actions={<Can permission="categories.manage"><Button icon={<PlusIcon />} onClick={dialogs.openCreate}>{fa.categories.newCategory}</Button></Can>}
+        actions={<Can permission="categories.create"><Button icon={<PlusIcon />} onClick={dialogs.openCreate}>{fa.categories.newCategory}</Button></Can>}
       />
       <Card $padded={false}>
         <DataTable

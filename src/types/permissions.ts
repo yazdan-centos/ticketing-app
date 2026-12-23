@@ -5,11 +5,11 @@
 export const PERMISSION_MODULES = {
   dashboard: ['view'],
   tickets: ['view', 'viewAll', 'create', 'edit', 'delete', 'assign', 'changeStatus', 'comment', 'internalNotes'],
-  users: ['view', 'manage'],
-  customers: ['view', 'manage'],
-  contracts: ['view', 'manage'],
-  categories: ['view', 'manage'],
-  permissions: ['manage'],
+  users: ['view', 'create', 'edit', 'delete'],
+  customers: ['view', 'create', 'edit', 'delete'],
+  contracts: ['view', 'create', 'edit', 'delete'],
+  categories: ['view', 'create', 'edit', 'delete'],
+  permissions: ['view', 'create', 'edit', 'delete'],
 } as const;
 
 type Modules = typeof PERMISSION_MODULES;

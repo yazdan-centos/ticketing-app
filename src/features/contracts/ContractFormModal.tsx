@@ -135,10 +135,9 @@ interface Props {
   contract: Contract | null;
   onClose: () => void;
   onSubmit: (id: number | null, payload: ContractRequest & { scan?: File }) => Promise<Contract>;
-  onScanSaved: (contract: Contract) => void;
 }
 
-export const ContractFormModal = ({ open, contract, onClose, onSubmit, onScanSaved }: Props) => {
+export const ContractFormModal = ({ open, contract, onClose, onSubmit }: Props) => {
   const defaults = useMemo<Partial<ContractForm>>(() => ({
     code: contract?.code ?? '',
     title: contract?.title ?? '',
@@ -151,12 +150,6 @@ export const ContractFormModal = ({ open, contract, onClose, onSubmit, onScanSav
 
   return (
     <ModalForm<ContractForm, Contract>
-      key={contract?.scanFilename ?? 'no-scan'}
-      closeOnSuccess={false}
-      onSuccess={(saved) => {
-        if (saved.scanFilename && saved.scanFilename !== contract?.scanFilename) onScanSaved(saved);
-        else onClose();
-      }}
       open={open}
       title={contract ? fa.contracts.editTitle : fa.contracts.createTitle}
       resolver={resolver}
