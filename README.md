@@ -13,7 +13,9 @@ npm run dev          # open the printed URL, log in with a backend account
 
 ## API connection
 
-`VITE_API_BASE_URL` defaults to `/api`. Vite proxies local API requests to `127.0.0.1:8089`. In production, Nginx forwards the same path to Spring Boot. Rebuild after changing the value.
+`VITE_API_BASE_URL` defaults to `/api`. Vite proxies local API and WebSocket requests to `127.0.0.1:8089`. In production, Nginx forwards `/api/` (including the `/api/ws` WebSocket upgrade) to Spring Boot. Rebuild after changing the value. `VITE_WS_URL` is optional; when empty the STOMP endpoint is derived as `<api>/ws`.
+
+Real-time staff-reply notifications use STOMP over WebSocket at `/api/ws`, authenticating with the existing JWT in the STOMP `CONNECT` frame and subscribing to `/user/queue/ticket-replies`. Customers opt in through the notification-consent banner, which stores `ticketing_notification_consent=granted|denied` (`SameSite=Lax`, `Secure` on HTTPS, 180-day expiry). Missing or denied consent suppresses the toast. Authentication remains in `sessionStorage` and is never moved into a cookie.
 
 ## REST contract (what the Spring Boot controllers must expose)
 | Endpoint | Permission |

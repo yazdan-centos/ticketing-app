@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   useForm, type DefaultValues, type FieldValues, type Path, type Resolver, type UseFormReturn,
 } from 'react-hook-form';
@@ -15,6 +15,8 @@ export interface ModalFormProps<TForm extends FieldValues, TResult = unknown> {
   open: boolean;
   title: string;
   description?: string;
+  /** Decorative icon shown in the modal header. */
+  icon?: ReactNode;
   onClose: () => void;
   /** e.g. `yupResolver(schema)`. Forms should be typed as `yup.InferType<typeof schema>`. */
   resolver: Resolver<TForm>;
@@ -34,19 +36,35 @@ export interface ModalFormProps<TForm extends FieldValues, TResult = unknown> {
 }
 
 const UnsavedHint = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing[2]};
   margin-inline-end: auto;
-  font-size: ${({ theme }) => theme.typography.size.sm};
+  padding: ${({ theme }) => `${theme.spacing[1]} ${theme.spacing[3]}`};
+  border: 1px solid ${({ theme }) => theme.tones.warning.border};
+  border-radius: ${({ theme }) => theme.radius.pill};
+  background: ${({ theme }) => theme.tones.warning.bg};
+  font-size: ${({ theme }) => theme.typography.size.xs};
+  font-weight: ${({ theme }) => theme.typography.weight.medium};
   color: ${({ theme }) => theme.tones.warning.fg};
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
 `;
 
-const Fields = styled.div`display: flex; flex-direction: column; gap: ${({ theme }) => theme.spacing[4]};`;
+const Fields = styled.div`display: flex; flex-direction: column; gap: ${({ theme }) => theme.spacing[5]};`;
 
 /**
  * The form lives in an inner component that is mounted only while the modal is open, so react-hook-form
  * state is created fresh on every open and discarded on close (reset-on-open/close by construction).
  */
 const ModalFormBody = <TForm extends FieldValues, TResult>({
-  title, description, onClose, resolver, defaultValues, onSubmit, onSuccess, closeOnSuccess = true, submitLabel = fa.common.save,
+  title, description, icon, onClose, resolver, defaultValues, onSubmit, onSuccess, closeOnSuccess = true, submitLabel = fa.common.save,
   size = 'md', isLoading = false, resetKey, children,
 }: Omit<ModalFormProps<TForm, TResult>, 'open'>) => {
   const formId = useId();
@@ -54,6 +72,8 @@ const ModalFormBody = <TForm extends FieldValues, TResult>({
   const { isDirty, isSubmitting } = form.formState;
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // Guards against a second submit (e.g. Enter pressed twice) before isSubmitting re-renders the button.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (resetKey !== undefined) form.reset(defaultValues);
@@ -68,6 +88,8 @@ const ModalFormBody = <TForm extends FieldValues, TResult>({
   };
 
   const submit = form.handleSubmit(async (values) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setFormError(null);
     try {
       const result = await onSubmit(values);
@@ -84,6 +106,8 @@ const ModalFormBody = <TForm extends FieldValues, TResult>({
         }
       });
       setFormError(mapped > 0 ? fa.errors.validation : getErrorMessage(error));
+    } finally {
+      inFlight.current = false;
     }
   });
 
@@ -94,6 +118,7 @@ const ModalFormBody = <TForm extends FieldValues, TResult>({
         size={size}
         title={title}
         description={description}
+        icon={icon}
         onClose={requestClose}
         busy={isSubmitting}
         closeOnBackdrop={!isDirty}

@@ -2,9 +2,10 @@ import { useMemo } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import type { UseFormReturn } from 'react-hook-form';
 import * as yup from 'yup';
-import { ModalForm } from '@/components/form';
-import { Checkbox } from '@/components/ui/Checkbox';
+import { CheckboxCard, FormSection, ModalForm } from '@/components/form';
 import { Input, Textarea } from '@/components/ui/Input';
+import { Stack } from '@/components/ui/Layout';
+import { TagIcon } from '@/components/ui/icons';
 import { fa } from '@/i18n/fa';
 import type { Category, CategoryRequest } from '@/types';
 import { v } from '@/utils/validation';
@@ -20,11 +21,17 @@ const resolver = yupResolver(schema);
 const Fields = ({ form }: { form: UseFormReturn<CategoryForm> }) => {
   const { register, formState: { errors } } = form;
   return (
-    <>
-      <Input label={fa.categories.name} required error={errors.name?.message} {...register('name')} />
-      <Textarea label={fa.categories.description} rows={3} error={errors.description?.message} {...register('description')} />
-      <Checkbox label={fa.common.active} {...register('active')} />
-    </>
+    <FormSection
+      icon={<TagIcon size={16} />}
+      title={fa.categories.infoSection}
+      hint={fa.categories.infoHint}
+    >
+      <Stack $gap={4}>
+        <Input label={fa.categories.name} required error={errors.name?.message} {...register('name')} />
+        <Textarea label={fa.categories.description} rows={3} error={errors.description?.message} {...register('description')} />
+        <CheckboxCard label={fa.common.active} hint={fa.categories.activeHint} {...register('active')} />
+      </Stack>
+    </FormSection>
   );
 };
 
@@ -44,6 +51,7 @@ export const CategoryFormModal = ({ open, category, onClose, onSubmit }: Props) 
     <ModalForm<CategoryForm>
       open={open}
       size="sm"
+      icon={<TagIcon />}
       title={category ? fa.categories.editTitle : fa.categories.createTitle}
       resolver={resolver}
       defaultValues={defaults}

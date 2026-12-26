@@ -85,6 +85,15 @@ export const fa = {
     checkingSession: 'در حال بررسی نشست…',
   },
 
+  notifications: {
+    consentRegion: 'رضایت اعلان‌های لحظه‌ای',
+    consentPrompt: 'برای دریافت اعلان لحظه‌ای پاسخ کارشناسان، اجازه ذخیره تنظیم اعلان در این مرورگر را بدهید.',
+    consentEnable: 'فعال کردن اعلان‌ها',
+    consentDecline: 'رد کردن',
+    newReply: (code: string): string => `پاسخ جدید برای تیکت ${code}`,
+    viewTicket: 'مشاهده گفتگو',
+  },
+
   nav: {
     dashboard: 'داشبورد',
     tickets: 'تیکت‌ها',
@@ -229,6 +238,8 @@ export const fa = {
     assign: 'ارجاع به کارشناس',
     assignAction: 'ارجاع',
     noComments: 'هنوز پیامی ثبت نشده است.',
+    noCommentsCustomerHint: 'برای ارسال پاسخ یا اطلاعات تکمیلی، از کادر پاسخ در پایین استفاده کنید.',
+    commentCharCount: (length: number, max: number): string => `${formatNumber(length)} از ${formatNumber(max)} نویسه`,
     info: 'اطلاعات تیکت',
     empty: 'تیکتی با این مشخصات یافت نشد.',
     emptyHint: 'فیلترها را تغییر دهید یا تیکت جدیدی ثبت کنید.',
@@ -242,6 +253,29 @@ export const fa = {
     unassign: 'بدون کارشناس',
     noInternalNotes: 'یادداشت داخلی ثبت نشده است.',
     selectAssignee: 'کارشناس را انتخاب کنید',
+    detailsSection: 'جزئیات درخواست',
+    detailsHint: 'عنوان و شرح مشکل یا درخواست را بنویسید.',
+    routingSection: 'دسته‌بندی و ارجاع',
+    routingHint: 'دسته، اولویت، مشتری و کارشناس مسئول را تعیین کنید.',
+    routingHintCustomer: 'دسته‌بندی درخواست را انتخاب کنید.',
+    customerInfo: 'اطلاعات مشتری',
+    customerInfoHint: 'وضعیت قرارداد فعال سازمان شما.',
+    activeContract: 'قرارداد فعال',
+    contractPeriod: 'بازه اعتبار',
+    contractChecking: 'در حال بررسی وضعیت قرارداد…',
+    noActiveContract: 'شما قرارداد فعالی ندارید.',
+    contractLoadError: 'بررسی وضعیت قرارداد ناموفق بود.',
+    attachmentsSection: 'پیوست‌ها',
+    attachmentsHint: (maxFiles: number, maxFileMb: number, formats: readonly string[]): string => {
+      const list = formats.length > 1
+        ? `${formats.slice(0, -1).join('، ')} و ${formats[formats.length - 1]}`
+        : formats.join('');
+      return `حداکثر ${formatNumber(maxFiles)} فایل؛ هر فایل تا ${formatNumber(maxFileMb)} مگابایت. فرمت‌های مجاز: ${list}.`;
+    },
+    attachmentsTooMany: (maxFiles: number): string => `حداکثر ${formatNumber(maxFiles)} فایل می‌توانید پیوست کنید.`,
+    attachmentsUploading: (percent: number): string => `در حال بارگذاری پیوست‌ها… ${formatNumber(percent)}٪`,
+    ticketSubmitting: 'در حال ثبت درخواست…',
+    attachmentRemove: 'حذف پیوست',
   },
 
   users: {
@@ -261,6 +295,13 @@ export const fa = {
     empty: 'کاربری یافت نشد.',
     deleteTitle: 'حذف کاربر',
     deleteConfirm: (name: string): string => `آیا از حذف کاربر «${name}» اطمینان دارید؟`,
+    personalSection: 'اطلاعات فردی',
+    personalHint: 'نام، نام کاربری و راه‌های ارتباطی کاربر.',
+    accessSection: 'نقش و دسترسی',
+    accessHint: 'نقش کاربر و سازمان مشتری مرتبط را مشخص کنید.',
+    securitySection: 'گذرواژه و وضعیت',
+    securityHint: 'گذرواژه را تعیین کنید و وضعیت حساب کاربری را مشخص نمایید.',
+    activeHint: 'کاربر غیرفعال اجازه ورود به سامانه را ندارد.',
   },
 
   customers: {
@@ -277,6 +318,11 @@ export const fa = {
     empty: 'مشتری‌ای یافت نشد.',
     deleteTitle: 'حذف مشتری',
     deleteConfirm: (name: string): string => `آیا از حذف مشتری «${name}» اطمینان دارید؟`,
+    orgSection: 'اطلاعات سازمان',
+    orgHint: 'نام سازمان و نام رابط آن را وارد کنید.',
+    contactSection: 'اطلاعات تماس',
+    contactHint: 'راه‌های ارتباطی با سازمان مشتری.',
+    activeHint: 'مشتری غیرفعال در فهرست انتخاب‌ها نمایش داده نمی‌شود.',
   },
 
   contracts: {
@@ -300,6 +346,13 @@ export const fa = {
     empty: 'قراردادی یافت نشد.',
     deleteTitle: 'حذف قرارداد',
     deleteConfirm: (code: string): string => `آیا از حذف قرارداد «${code}» اطمینان دارید؟`,
+    infoSection: 'مشخصات قرارداد',
+    infoHint: 'شماره، عنوان و مشتری قرارداد.',
+    periodSection: 'بازه اعتبار',
+    periodHint: 'تاریخ شروع و پایان قرارداد را مشخص کنید.',
+    docsSection: 'مستندات و وضعیت',
+    docsHint: 'اسکن قرارداد را بارگذاری کنید و وضعیت آن را مشخص نمایید.',
+    suspendedHint: 'قرارداد معلق در محاسبه وضعیت فعال قرار نمی‌گیرد.',
   },
 
   categories: {
@@ -313,6 +366,9 @@ export const fa = {
     empty: 'دسته‌بندی‌ای یافت نشد.',
     deleteTitle: 'حذف دسته‌بندی',
     deleteConfirm: (name: string): string => `آیا از حذف دسته‌بندی «${name}» اطمینان دارید؟`,
+    infoSection: 'مشخصات دسته‌بندی',
+    infoHint: 'نام و توضیح دسته‌بندی را وارد کنید.',
+    activeHint: 'دسته‌بندی غیرفعال در فرم ثبت تیکت نمایش داده نمی‌شود.',
   },
 
   permissions: {

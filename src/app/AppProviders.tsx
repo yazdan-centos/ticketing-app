@@ -5,6 +5,8 @@ import { ThemeProvider } from 'styled-components';
 import { createQueryClient } from '@/api/queryClient';
 import { AuthProvider } from '@/auth';
 import { ToastProvider } from '@/components/ui/Toast';
+import { NotificationConsentProvider } from '@/features/notifications/NotificationConsentContext';
+import { NotificationProvider } from '@/features/notifications/NotificationProvider';
 import { GlobalStyle, theme } from '@/theme';
 
 import { darkTheme } from '@/theme/theme';
@@ -23,7 +25,11 @@ export const AppProviders = ({ children }: { children: ReactNode }) => {
         <ToastProvider>
           <BrowserRouter>
             <ToggleThemeContext.Provider value={() => setDark(previous => !previous)}>
-              <AuthProvider>{children}</AuthProvider>
+              <AuthProvider>
+                <NotificationConsentProvider>
+                  <NotificationProvider>{children}</NotificationProvider>
+                </NotificationConsentProvider>
+              </AuthProvider>
             </ToggleThemeContext.Provider>
           </BrowserRouter>
         </ToastProvider>

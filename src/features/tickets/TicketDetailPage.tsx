@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -27,8 +27,11 @@ import { FileDropzone, formatBytes } from '@/data-table/components/fileDropzone'
 import { attachmentService } from '@/services/attachmentService';
 import { useToast } from '@/components/ui/ToastContext';
 import { getErrorMessage } from '@/api/errors';
-import { v } from '@/utils/validation';
+import {
+  ALLOWED_TYPES, ALLOWED_TYPE_LABELS, MAX_ATTACHMENT_FILES, MAX_COMMENT_LENGTH, MAX_FILE_BYTES, MAX_FILE_MB, v,
+} from '@/utils/validation';
 import { TicketFormModal } from './TicketFormModal';
+import { buildTicketInfoPresentation, isCustomerViewer } from './ticketPresentation';
 import { useTicketMutations } from './useTicketMutations';
 
 const Layout = styled.div`
@@ -64,6 +67,12 @@ const Bubble = styled.article<{ $internal: boolean; $staff: boolean }>`
 
 const ButtonRow = styled.div`display: flex; flex-wrap: wrap; gap: ${({ theme }) => theme.spacing[2]};`;
 const AssignRow = styled.div`display: grid; gap: ${({ theme }) => theme.spacing[3]};`;
+const Counter = styled.p<{ $over: boolean }>`
+  margin-block-start: ${({ theme }) => theme.spacing[1]};
+  font-size: ${({ theme }) => theme.typography.size.xs};
+  color: ${({ theme, $over }) => ($over ? theme.colors.danger : theme.colors.textMuted)};
+  text-align: end;
+`;
 
 const CommentItem = ({ comment }: { comment: TicketComment }) => {
   const toast = useToast();
@@ -87,7 +96,7 @@ const CommentItem = ({ comment }: { comment: TicketComment }) => {
   );
 };
 
-const composerSchema = yup.object({ body: v.text(4000) });
+const composerSchema = yup.object({ body: v.text(MAX_COMMENT_LENGTH) });
 type ComposerForm = yup.InferType<typeof composerSchema>;
 const composerResolver = yupResolver(composerSchema);
 
@@ -97,10 +106,14 @@ const Composer = ({ ticketId, internal, placeholder, submitLabel }: ComposerProp
   const [files, setFiles] = useState<File[]>([]);
   const [batch, setBatch] = useState(0);
   const { addComment } = useTicketMutations();
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ComposerForm>({
+  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<ComposerForm>({
     resolver: composerResolver,
     defaultValues: { body: '' },
   });
+  const textareaId = useId();
+  const counterId = useId();
+  const bodyLength = (watch('body') ?? '').trim().length;
+  const describedByIds = [counterId, errors.body?.message ? `${textareaId}-error` : null].filter(Boolean).join(' ');
 
   const submit = handleSubmit(async ({ body }) => {
     try {
@@ -113,12 +126,32 @@ const Composer = ({ ticketId, internal, placeholder, submitLabel }: ComposerProp
 
   return (
     <form onSubmit={(event) => { void submit(event); }} noValidate>
-      <Textarea aria-label={placeholder} placeholder={placeholder} rows={3} error={errors.body?.message} {...register('body')} />
+      <Textarea
+        id={textareaId}
+        aria-label={placeholder}
+        aria-describedby={describedByIds}
+        placeholder={placeholder}
+        rows={3}
+        error={errors.body?.message}
+        {...register('body')}
+      />
+      <Counter id={counterId} aria-live="polite" $over={bodyLength > MAX_COMMENT_LENGTH}>
+        {fa.tickets.commentCharCount(bodyLength, MAX_COMMENT_LENGTH)}
+      </Counter>
       {!internal && (
-        <fieldset disabled={isSubmitting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-          <FileDropzone key={batch} disabled={isSubmitting} maxFiles={5} maxFileSize={10 * 1024 * 1024}
-            onFilesChange={setFiles} />
-        </fieldset>
+        <>
+          <Hint>{fa.tickets.attachmentsHint(MAX_ATTACHMENT_FILES, MAX_FILE_MB, ALLOWED_TYPE_LABELS)}</Hint>
+          <fieldset disabled={isSubmitting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+            <FileDropzone
+              key={batch}
+              disabled={isSubmitting}
+              accept={ALLOWED_TYPES}
+              maxFiles={MAX_ATTACHMENT_FILES}
+              maxFileSize={MAX_FILE_BYTES}
+              onFilesChange={setFiles}
+            />
+          </fieldset>
+        </>
       )}
       <div style={{ marginBlockStart: '0.75rem' }}>
         <Button type="submit" loading={isSubmitting}>{submitLabel}</Button>
@@ -138,12 +171,20 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
   const staff = useQuery({ ...staffOptions, enabled: can('tickets.assign') });
   const statuses = useQuery({ ...enumLookup('statuses'), enabled: can('tickets.changeStatus') });
   const [assigneeDraft, setAssigneeDraft] = useState<string | null>(null);
+  const isCustomer = isCustomerViewer(user);
+  const info = buildTicketInfoPresentation({
+    ticket,
+    viewer: user,
+    unassignedLabel: fa.common.unassigned,
+    emptyValue: '—',
+    placeholders: [fa.tickets.unassign, fa.common.none, fa.tickets.noContract],
+  });
 
   const publicComments = ticket.comments.filter((c) => !c.internal);
   const notes = ticket.comments.filter((c) => c.internal);
   const nextStatuses = TICKET_TRANSITIONS[ticket.status].flatMap(status => {
     const option = statuses.data?.find(item => item.value === status);
-    return option ? [{ status, label: option.lable }] : [];
+    return option ? [{ status, label: option.label }] : [];
   });
   const assigneeValue = assigneeDraft ?? String(ticket.assigneeId ?? '');
   const assigneeChanged = assigneeValue !== String(ticket.assigneeId ?? '');
@@ -172,95 +213,111 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
 
           <Card>
             <Heading>{fa.tickets.conversation}</Heading>
-            {publicComments.length === 0 ? <EmptyState title={fa.tickets.noComments} /> : publicComments.map((c) => <CommentItem key={c.id} comment={c} />)}
+            {publicComments.length === 0 ? (
+              <EmptyState
+                title={fa.tickets.noComments}
+                hint={isCustomer && can('tickets.comment') ? fa.tickets.noCommentsCustomerHint : undefined}
+              />
+            ) : publicComments.map((c) => <CommentItem key={c.id} comment={c} />)}
             <Can permission="tickets.comment"><ReplyComposer ticketId={ticket.id} /></Can>
           </Card>
 
-          <Can permission="tickets.internalNotes">
-            <Card>
-              <Heading>{fa.tickets.internalNotes}</Heading>
-              <Hint>{fa.tickets.internalHint}</Hint>
-              {notes.length === 0 ? <EmptyState title={fa.tickets.noInternalNotes} /> : notes.map((c) => <CommentItem key={c.id} comment={c} />)}
-              <Can permission="tickets.comment">
-                <Composer ticketId={ticket.id} internal placeholder={fa.tickets.notePlaceholder} submitLabel={fa.tickets.addNote} />
-              </Can>
-            </Card>
-          </Can>
+          {!isCustomer && (
+            <Can permission="tickets.internalNotes">
+              <Card>
+                <Heading>{fa.tickets.internalNotes}</Heading>
+                <Hint>{fa.tickets.internalHint}</Hint>
+                {notes.length === 0 ? <EmptyState title={fa.tickets.noInternalNotes} /> : notes.map((c) => <CommentItem key={c.id} comment={c} />)}
+                <Can permission="tickets.comment">
+                  <Composer ticketId={ticket.id} internal placeholder={fa.tickets.notePlaceholder} submitLabel={fa.tickets.addNote} />
+                </Can>
+              </Card>
+            </Can>
+          )}
         </Column>
 
         <Column>
           <Card>
             <Heading>{fa.tickets.info}</Heading>
             <Facts>
-              {user && user.role !== 'CUSTOMER' && (
-                <>
-                  <dt>{fa.tickets.status}</dt><dd><TicketStatusBadge status={ticket.status} /></dd>
-                  <dt>{fa.tickets.priority}</dt><dd><TicketPriorityBadge priority={ticket.priority} /></dd>
-                </>
+              {info.showStatus && (
+                <><dt>{fa.tickets.status}</dt><dd><TicketStatusBadge status={ticket.status} /></dd></>
+              )}
+              {info.showPriority && (
+                <><dt>{fa.tickets.priority}</dt><dd><TicketPriorityBadge priority={ticket.priority} /></dd></>
               )}
               <dt>{fa.tickets.category}</dt><dd>{ticket.categoryName}</dd>
-              <dt>{fa.tickets.customer}</dt><dd>{ticket.customerName}</dd>
-              <dt>{fa.tickets.contract}</dt><dd className="ltr">{ticket.contractCode ?? '—'}</dd>
-              <dt>{fa.tickets.assignee}</dt><dd>{ticket.assigneeName ?? fa.common.unassigned}</dd>
-              <dt>{fa.tickets.createdBy}</dt><dd>{ticket.createdByName}</dd>
+              {info.showCustomer && (
+                <><dt>{fa.tickets.customer}</dt><dd>{ticket.customerName}</dd></>
+              )}
+              {info.showContract && (
+                <><dt>{fa.tickets.contract}</dt><dd className="ltr">{info.contractValue}</dd></>
+              )}
+              {info.showAssignee && (
+                <><dt>{fa.tickets.assignee}</dt><dd>{info.assigneeValue}</dd></>
+              )}
+              {info.showCreatedBy && (
+                <><dt>{fa.tickets.createdBy}</dt><dd>{info.createdByValue}</dd></>
+              )}
               <dt>{fa.common.createdAt}</dt><dd>{formatJalaliDateTime(ticket.createdAt)}</dd>
               <dt>{fa.common.updatedAt}</dt><dd>{formatJalaliDateTime(ticket.updatedAt)}</dd>
             </Facts>
           </Card>
 
-          <Can anyOf={['tickets.changeStatus', 'tickets.assign']}>
-            <Card>
-              <Heading>{fa.tickets.statusSection}</Heading>
-              <Can permission="tickets.changeStatus">
-                <Hint>{fa.tickets.changeStatus}</Hint>
-                {statuses.isError ? <ErrorState onRetry={() => void statuses.refetch()} /> :
-                  statuses.isPending ? <LoadingBlock /> : nextStatuses.length === 0 ? <Hint>{fa.tickets.noTransitions}</Hint> : (
-                  <ButtonRow>
-                    {nextStatuses.map(({ status, label }) => (
-                      <Button
-                        key={status}
-                        size="sm"
-                        variant="secondary"
-                        loading={changeStatus.isPending && changeStatus.variables?.status === status}
-                        disabled={changeStatus.isPending}
-                        onClick={() => changeStatus.mutate({ id: ticket.id, status })}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </ButtonRow>
-                )}
-              </Can>
+          {info.showManagementControls && (
+            <Can anyOf={['tickets.changeStatus', 'tickets.assign']}>
+              <Card>
+                <Heading>{fa.tickets.statusSection}</Heading>
+                <Can permission="tickets.changeStatus">
+                  <Hint>{fa.tickets.changeStatus}</Hint>
+                  {statuses.isError ? <ErrorState onRetry={() => void statuses.refetch()} /> :
+                    statuses.isPending ? <LoadingBlock /> : nextStatuses.length === 0 ? <Hint>{fa.tickets.noTransitions}</Hint> : (
+                    <ButtonRow>
+                      {nextStatuses.map(({ status, label }) => (
+                        <Button
+                          key={status}
+                          size="sm"
+                          variant="secondary"
+                          loading={changeStatus.isPending && changeStatus.variables?.status === status}
+                          disabled={changeStatus.isPending}
+                          onClick={() => changeStatus.mutate({ id: ticket.id, status })}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </ButtonRow>
+                  )}
+                </Can>
 
-              <Can permission="tickets.assign">
-                <AssignRow style={{ marginBlockStart: '1.25rem' }}>
-                  <Select
-                    label={fa.tickets.assign}
-                    placeholder={fa.common.unassigned}
-                    options={staff.data?.map(({ lable, value }) => ({ label: lable, value })) ?? []}
-                    value={assigneeValue}
-                    onChange={(event) => setAssigneeDraft(event.target.value)}
-                  />
-                  <div>
-                    <Button
-                      size="sm"
-                      disabled={!assigneeChanged}
-                      loading={assign.isPending}
-                      onClick={() => assign.mutate(
-                        { id: ticket.id, assigneeId: assigneeValue === '' ? null : Number(assigneeValue) },
-                        { onSuccess: () => setAssigneeDraft(null) },
-                      )}
-                    >
-                      {fa.tickets.assignAction}
-                    </Button>
-                  </div>
-                </AssignRow>
-              </Can>
-            </Card>
-          </Can>
+                <Can permission="tickets.assign">
+                  <AssignRow style={{ marginBlockStart: '1.25rem' }}>
+                    <Select
+                      label={fa.tickets.assign}
+                      placeholder={fa.common.unassigned}
+                      options={staff.data?.map(({ label, value }) => ({ label, value })) ?? []}
+                      value={assigneeValue}
+                      onChange={(event) => setAssigneeDraft(event.target.value)}
+                    />
+                    <div>
+                      <Button
+                        size="sm"
+                        disabled={!assigneeChanged}
+                        loading={assign.isPending}
+                        onClick={() => assign.mutate(
+                          { id: ticket.id, assigneeId: assigneeValue === '' ? null : Number(assigneeValue) },
+                          { onSuccess: () => setAssigneeDraft(null) },
+                        )}
+                      >
+                        {fa.tickets.assignAction}
+                      </Button>
+                    </div>
+                  </AssignRow>
+                </Can>
+              </Card>
+            </Can>
+          )}
         </Column>
       </Layout>
-
       <TicketFormModal open={editModal.isOpen} ticket={ticket} onClose={editModal.close} />
     </>
   );

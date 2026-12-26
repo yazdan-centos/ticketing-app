@@ -34,9 +34,21 @@ export const v = {
 };
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-export const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'application/pdf', 'text/plain',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+export const MAX_FILE_MB = MAX_FILE_BYTES / (1024 * 1024);
+/** Mirrors the backend request limit for attachment parts. */
+export const MAX_ATTACHMENT_FILES = 5;
+export const MAX_COMMENT_LENGTH = 4000;
+const ATTACHMENT_TYPES = [
+  ['image/png', 'PNG'],
+  ['image/jpeg', 'JPG'],
+  ['application/pdf', 'PDF'],
+  ['text/plain', 'TXT'],
+  ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'DOCX'],
+  ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'XLSX'],
+] as const;
+export const ALLOWED_TYPES: readonly string[] = ATTACHMENT_TYPES.map(([type]) => type);
+/** Persian-facing names for `ALLOWED_TYPES`, kept in the same order for attachment hints. */
+export const ALLOWED_TYPE_LABELS: readonly string[] = ATTACHMENT_TYPES.map(([, label]) => label);
 export const validateFile = (f: File): string | null =>
-    f.size > MAX_FILE_BYTES ? fa.validation.fileTooLarge(10)
+    f.size > MAX_FILE_BYTES ? fa.validation.fileTooLarge(MAX_FILE_MB)
         : !ALLOWED_TYPES.includes(f.type) ? fa.validation.fileTypeNotAllowed : null;

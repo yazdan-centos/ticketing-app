@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { useMediaQuery, usePersistentBoolean } from '@/hooks';
+import { NotificationConsentBanner } from '@/features/notifications/NotificationConsentBanner';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 
@@ -52,6 +53,7 @@ export const AppLayout = () => {
       <Main $desktop={isDesktop} $collapsed={collapsed}>
         <Header onToggleSidebar={toggle} sidebarExpanded={isDesktop ? !collapsed : mobileOpen} />
         <Content>
+          <NotificationConsentBanner />
           <Outlet />
         </Content>
       </Main>

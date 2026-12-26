@@ -307,7 +307,7 @@ Return visible ticket detail with filtered comments.
 
 **Access** JWT + `tickets.create`.  
 **Query** None.  
-**Body** TicketRequest (Request schemas).
+**Body** TicketRequest (Request schemas), or multipart form data to attach files at creation following the comment-attachment convention: a JSON part named `ticket` containing the TicketRequest and one to five file parts named `files` (each up to 10 MiB). The ticket and files are committed together.
 
 Use caller.customerId when non-null. Without `tickets.assign` force assigneeId to null. Set createdById to caller. Start OPEN if unassigned, otherwise IN_PROGRESS.
 
@@ -1253,3 +1253,19 @@ Replace both sets. Sanitize as for role updates. Keep grants outside the role de
 Downloads a file as an attachment. The caller must be able to view the ticket and its comment. Internal attachments require internal-note permission.
 
 </details>
+
+## Real-time ticket reply notifications
+
+Staff public replies on a customer ticket are delivered over STOMP/WebSocket at `/api/ws`. The client resolves the endpoint from `VITE_API_BASE_URL` (or optional `VITE_WS_URL`) and sends the existing JWT in the STOMP `CONNECT` frame as `Authorization: Bearer <token>`. Customers subscribe only to `/user/queue/ticket-replies` and receive:
+
+```json
+{
+  "eventId": "b0f6c5f2-4f24-4a0e-9a9b-3f7f6f2e4e2a",
+  "ticketId": 1,
+  "ticketCode": "TKT-1001",
+  "ticketTitle": "Login panel error",
+  "occurredAt": "2026-12-25T10:00:00.000Z"
+}
+```
+
+The event never includes comment bodies, internal notes, author details or customer information. The client invalidates only the affected ticket-detail query and shows a bottom-left toast for three seconds only when the explicit `ticketing_notification_consent=granted` cookie is present. Missing or denied consent suppresses the toast; authentication remains in `sessionStorage`.

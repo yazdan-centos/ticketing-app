@@ -26,7 +26,8 @@ export function AsyncSelect<T extends FieldValues>({
   const { field, fieldState } = useController({ control, name });
   const query = useQuery({ ...source, enabled: !disabled, staleTime: 60_000 });
   const ids = useFieldIds();
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   const options = query.data ?? [];
   const error = fieldState.error?.message ?? (query.error && getErrorMessage(query.error)) ?? undefined;
 
@@ -44,7 +45,7 @@ export function AsyncSelect<T extends FieldValues>({
         isDisabled={disabled}
         isLoading={query.isFetching}
         options={options}
-        getOptionLabel={option => option.lable}
+        getOptionLabel={option => option.label}
         getOptionValue={option => String(option.value)}
         value={options.find(option => String(option.value) === String(field.value)) ?? null}
         onBlur={field.onBlur}
@@ -65,8 +66,45 @@ export function AsyncSelect<T extends FieldValues>({
 
         })}
         styles={{
-          control: base => ({ ...base, minHeight: 42 }),
-          option: (base, state) => ({ ...base, color: state.isSelected ? colors.textOnBrand : colors.textPrimary }),
+          control: (base, state) => ({
+            ...base,
+            minHeight: 44,
+            borderRadius: theme.radius.md,
+            backgroundColor: state.isDisabled ? colors.surfaceAlt : colors.surface,
+            borderColor: error ? colors.danger : state.isFocused ? colors.brand : colors.border,
+            boxShadow: state.isFocused
+              ? (error ? `0 0 0 3px ${theme.tones.danger.border}` : theme.shadow.focus)
+              : 'none',
+            transition: `border-color ${theme.transition.fast}, box-shadow ${theme.transition.fast}`,
+            ':hover': {
+              borderColor: error ? colors.danger : state.isFocused ? colors.brand : colors.borderStrong,
+            },
+          }),
+          valueContainer: base => ({ ...base, paddingInline: theme.spacing[3] }),
+          placeholder: base => ({ ...base, color: colors.textMuted }),
+          singleValue: base => ({ ...base, color: disabled ? colors.textMuted : colors.textPrimary }),
+          indicatorsContainer: base => ({ ...base, paddingInlineEnd: theme.spacing[1] }),
+          indicatorSeparator: base => ({ ...base, backgroundColor: colors.border }),
+          dropdownIndicator: base => ({ ...base, color: colors.textMuted, ':hover': { color: colors.textSecondary } }),
+          clearIndicator: base => ({ ...base, color: colors.textMuted, ':hover': { color: colors.textSecondary } }),
+          menu: base => ({
+            ...base,
+            borderRadius: theme.radius.md,
+            overflow: 'hidden',
+            border: `1px solid ${colors.border}`,
+            boxShadow: theme.shadow.md,
+          }),
+          menuList: base => ({ ...base, padding: theme.spacing[1] }),
+          option: (base, state) => ({
+            ...base,
+            borderRadius: theme.radius.sm,
+            cursor: 'pointer',
+            color: state.isSelected ? colors.textOnBrand : colors.textPrimary,
+            backgroundColor: state.isSelected ? colors.brand : state.isFocused ? colors.brandSoft : 'transparent',
+            ':active': { backgroundColor: state.isSelected ? colors.brandHover : colors.surfaceAlt },
+          }),
+          loadingMessage: base => ({ ...base, color: colors.textMuted }),
+          noOptionsMessage: base => ({ ...base, color: colors.textMuted }),
         }}
       />
       {query.isError && <Button size="sm" variant="ghost" onClick={() => void query.refetch()}>{fa.common.retry}</Button>}

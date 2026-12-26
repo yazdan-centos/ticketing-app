@@ -8,6 +8,7 @@ import { IconButton } from '@/components/ui/Button';
 import { MenuIcon } from '@/components/ui/icons';
 import { ThemeToggle } from '@/theme/ThemeToggle';
 import { fa } from '@/i18n/fa';
+import { shouldShowRoleLabel } from '@/utils/userPresentation';
 
 const Bar = styled.header`
   position: sticky;
@@ -64,7 +65,7 @@ export const Header = ({ onToggleSidebar, sidebarExpanded }: HeaderProps) => {
       {user && (
         <UserInfo aria-label={fa.app.currentUser}>
           <span>{user.fullName}</span>
-          <RoleBadge role={user.role} />
+          {shouldShowRoleLabel(user.role) && <RoleBadge role={user.role} />}
         </UserInfo>
       )}
     </Bar>

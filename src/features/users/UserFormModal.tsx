@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import type { UseFormReturn } from 'react-hook-form';
 import * as yup from 'yup';
-import { ModalForm } from '@/components/form';
-import { Checkbox } from '@/components/ui/Checkbox';
+import { CheckboxCard, FormSection, ModalForm } from '@/components/form';
 import { Input } from '@/components/ui/Input';
 import { FormGrid } from '@/components/ui/Layout';
 import { AsyncSelect } from '@/components/ui/AsyncSelect';
+import { ShieldIcon, UsersIcon } from '@/components/ui/icons';
 import { customerOptions } from '@/services/optionsService';
 import { fa } from '@/i18n/fa';
 import { ROLES, type Role, type User, type UserRequest } from '@/types';
@@ -30,29 +30,48 @@ type UserForm = yup.InferType<ReturnType<typeof buildSchema>>;
 const resolvers = { create: yupResolver(buildSchema(false)), edit: yupResolver(buildSchema(true)) };
 const roleOptions = {
   queryKey: ['options', 'roles'],
-  queryFn: async () => ROLES.map((value) => ({ lable: fa.roles[value], value })),
+  queryFn: async () => ROLES.map((value) => ({ label: fa.roles[value], value })),
 };
 
 interface FieldsProps {
   form: UseFormReturn<UserForm>;
   isEdit: boolean;
-
 }
 
 const Fields = ({ form, isEdit }: FieldsProps) => {
   const { register, control, watch, formState: { errors } } = form;
   const role = watch('role');
   return (
-    <FormGrid>
-      <Input label={fa.users.fullName} required error={errors.fullName?.message} {...register('fullName')} />
-      <Input ltr label={fa.users.username} required autoComplete="off" error={errors.username?.message} {...register('username')} />
-      <Input ltr type="email" label={fa.users.email} required error={errors.email?.message} {...register('email')} />
-      <Input ltr label={fa.users.phone} inputMode="tel" error={errors.phone?.message} {...register('phone')} />
-      <AsyncSelect control={control} name="role" label={fa.users.role} required source={roleOptions} />
-      {role === 'CUSTOMER' ? (
-        <AsyncSelect control={control} name="customerId" label={fa.users.customer} required source={customerOptions} />
-      ) : <div />}
-      <div className="span-2">
+    <>
+      <FormSection
+        icon={<UsersIcon size={16} />}
+        title={fa.users.personalSection}
+        hint={fa.users.personalHint}
+      >
+        <FormGrid>
+          <Input label={fa.users.fullName} required error={errors.fullName?.message} {...register('fullName')} />
+          <Input ltr label={fa.users.username} required autoComplete="off" error={errors.username?.message} {...register('username')} />
+          <Input ltr type="email" label={fa.users.email} required error={errors.email?.message} {...register('email')} />
+          <Input ltr label={fa.users.phone} inputMode="tel" error={errors.phone?.message} {...register('phone')} />
+        </FormGrid>
+      </FormSection>
+      <FormSection
+        icon={<ShieldIcon size={16} />}
+        title={fa.users.accessSection}
+        hint={fa.users.accessHint}
+      >
+        <FormGrid>
+          <AsyncSelect control={control} name="role" label={fa.users.role} required source={roleOptions} />
+          {role === 'CUSTOMER' ? (
+            <AsyncSelect control={control} name="customerId" label={fa.users.customer} required source={customerOptions} />
+          ) : <div />}
+        </FormGrid>
+      </FormSection>
+      <FormSection
+        icon={<ShieldIcon size={16} />}
+        title={fa.users.securitySection}
+        hint={fa.users.securityHint}
+      >
         <Input
           ltr
           type="password"
@@ -63,9 +82,9 @@ const Fields = ({ form, isEdit }: FieldsProps) => {
           error={errors.password?.message}
           {...register('password')}
         />
-      </div>
-      <div className="span-2"><Checkbox label={fa.common.active} {...register('active')} /></div>
-    </FormGrid>
+        <CheckboxCard label={fa.common.active} hint={fa.users.activeHint} {...register('active')} />
+      </FormSection>
+    </>
   );
 };
 
@@ -92,6 +111,7 @@ export const UserFormModal = ({ open, user, onClose, onSubmit }: Props) => {
   return (
     <ModalForm<UserForm>
       open={open}
+      icon={<UsersIcon />}
       title={isEdit ? fa.users.editTitle : fa.users.createTitle}
       resolver={isEdit ? resolvers.edit : resolvers.create}
       defaultValues={defaults}

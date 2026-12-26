@@ -20,7 +20,9 @@ export const useTicketMutations = () => {
   };
 
   const create = useMutation({
-    mutationFn: (payload: TicketRequest) => ticketService.create(payload),
+    mutationFn: ({ payload, files, onProgress }: {
+      payload: TicketRequest; files?: File[]; onProgress?: (percent: number) => void;
+    }) => ticketService.create(payload, files, onProgress),
     onSuccess: async () => { await refresh(); toast.success(fa.toast.created(fa.entities.ticket)); },
   });
 

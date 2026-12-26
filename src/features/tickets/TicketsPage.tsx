@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { queryKeys } from '@/api/queryKeys';
-import { Can, usePermission } from '@/auth';
+import { Can, useAuth, usePermission } from '@/auth';
 import { TicketStatusBadge } from '@/components/domain/Badges';
 import { Button, IconButton } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -21,7 +21,9 @@ import { useTicketMutations } from './useTicketMutations';
 
 export const TicketsPage = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { can } = usePermission();
+  const isCustomer = user?.role === 'CUSTOMER' || (user?.customerId ?? null) !== null;
   const queryClient = useQueryClient();
   const dialogs = useEntityDialogs<Ticket>();
   const { remove } = useTicketMutations();
@@ -37,14 +39,14 @@ export const TicketsPage = () => {
     queryFn: async () => {
       const tickets = await queryClient.ensureQueryData(ticketsQuery);
       const names = new Map(tickets.map(ticket => [ticket.categoryId, ticket.categoryName]));
-      return Array.from(names, ([value, lable]) => ({ value, lable }));
+      return Array.from(names, ([value, label]) => ({ value, label }));
     },
   };
 
   const columns: ColumnDef<Ticket>[] = [
     { key: 'code', title: fa.tickets.code, type: 'string', sortable: true, searchable: true, render: (_, t) => <span className="ltr">{t.code}</span> },
     { key: 'title', title: fa.tickets.subject, width: '40%', type: 'string', sortable: true, searchable: true, render: (_, t) => <strong>{t.title}</strong> },
-    { key: 'customerName', title: fa.tickets.customer, type: 'string', sortable: true, searchable: true, render: (_, t) => t.customerName },
+    ...(isCustomer ? [] : [{ key: 'customerName', title: fa.tickets.customer, type: 'string' as const, sortable: true, searchable: true, render: (_: unknown, t: Ticket) => t.customerName }]),
     { key: 'categoryName', filterOptions: categories, filterValue: row => String(row.categoryId), title: fa.tickets.category, type: 'string', sortable: true, searchable: true },
     { key: 'status', filterOptions: enumLookup('statuses'), filterValue: row => row.status, title: fa.tickets.status, type: 'custom', sortable: true, searchable: true, format: (_, row) => fa.ticketStatus[row.status], align: 'center', render: (_, t) => <TicketStatusBadge status={t.status} /> },
     {

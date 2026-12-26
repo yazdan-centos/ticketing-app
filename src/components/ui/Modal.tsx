@@ -34,6 +34,7 @@ const Backdrop = styled.div`
   justify-content: center;
   padding: ${({ theme }) => theme.spacing[4]};
   background: ${({ theme }) => theme.colors.overlay};
+  backdrop-filter: blur(4px);
   animation: ${fade} 140ms ease-out;
   ${({ theme }) => theme.media.down.sm} { align-items: flex-end; padding: 0; }
 `;
@@ -43,7 +44,9 @@ const Dialog = styled.div<{ $size: ModalSize }>`
   flex-direction: column;
   width: min(${({ $size }) => WIDTH[$size]}, 100%);
   max-height: min(90vh, 100%);
+  overflow: hidden;
   background: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.radius.xl};
   box-shadow: ${({ theme }) => theme.shadow.lg};
   animation: ${pop} 180ms ease-out;
@@ -56,20 +59,56 @@ const Dialog = styled.div<{ $size: ModalSize }>`
 `;
 
 const Header = styled.header`
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: ${({ theme }) => theme.spacing[4]};
   padding: ${({ theme }) => `${theme.spacing[5]} ${theme.spacing[6]}`};
+  background: linear-gradient(180deg, ${({ theme }) => theme.colors.brandSoft} 0%, ${({ theme }) => theme.colors.surface} 100%);
   border-block-end: 1px solid ${({ theme }) => theme.colors.border};
-  h2 { font-size: ${({ theme }) => theme.typography.size.xl}; }
-  p { margin-block-start: ${({ theme }) => theme.spacing[1]}; color: ${({ theme }) => theme.colors.textMuted}; font-size: ${({ theme }) => theme.typography.size.sm}; }
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 3px;
+    background: linear-gradient(90deg, ${({ theme }) => theme.colors.brand}, ${({ theme }) => theme.palette.primary[300]});
+  }
+  h2 { font-size: ${({ theme }) => theme.typography.size.xl}; font-weight: ${({ theme }) => theme.typography.weight.semibold}; }
+  p {
+    margin-block-start: ${({ theme }) => theme.spacing[1]};
+    color: ${({ theme }) => theme.colors.textMuted};
+    font-size: ${({ theme }) => theme.typography.size.sm};
+    line-height: 1.6;
+  }
+`;
+
+const HeaderMain = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: ${({ theme }) => theme.spacing[4]};
+  min-width: 0;
+`;
+
+const HeaderIcon = styled.span`
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: ${({ theme }) => theme.radius.lg};
+  border: 1px solid ${({ theme }) => theme.tones.brand.border};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.brand};
+  box-shadow: ${({ theme }) => theme.shadow.sm};
 `;
 
 const Body = styled.div`
   flex: 1;
   overflow-y: auto;
   padding: ${({ theme }) => theme.spacing[6]};
+  background: ${({ theme }) => theme.colors.surface};
 `;
 
 const Footer = styled.footer`
@@ -79,15 +118,15 @@ const Footer = styled.footer`
   gap: ${({ theme }) => theme.spacing[3]};
   padding: ${({ theme }) => `${theme.spacing[4]} ${theme.spacing[6]}`};
   border-block-start: 1px solid ${({ theme }) => theme.colors.border};
-  background: ${({ theme }) => theme.colors.bg};
-  border-end-start-radius: ${({ theme }) => theme.radius.xl};
-  border-end-end-radius: ${({ theme }) => theme.radius.xl};
+  background: linear-gradient(180deg, ${({ theme }) => theme.colors.surface} 0%, ${({ theme }) => theme.colors.bg} 100%);
 `;
 
 export interface ModalProps {
   open: boolean;
   title: string;
   description?: string;
+  /** Decorative icon shown beside the title in the header. */
+  icon?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -98,7 +137,7 @@ export interface ModalProps {
 }
 
 export const Modal = ({
-  open, title, description, onClose, children, footer, size = 'md', busy = false, closeOnBackdrop = true,
+  open, title, description, icon, onClose, children, footer, size = 'md', busy = false, closeOnBackdrop = true,
 }: ModalProps) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -160,10 +199,13 @@ export const Modal = ({
     >
       <Dialog ref={dialogRef} $size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <Header>
-          <div>
-            <h2 id={titleId}>{title}</h2>
-            {description && <p>{description}</p>}
-          </div>
+          <HeaderMain>
+            {icon && <HeaderIcon aria-hidden="true">{icon}</HeaderIcon>}
+            <div>
+              <h2 id={titleId}>{title}</h2>
+              {description && <p>{description}</p>}
+            </div>
+          </HeaderMain>
           <IconButton label={fa.common.close} onClick={onClose} disabled={busy}><CloseIcon /></IconButton>
         </Header>
         <Body ref={bodyRef}>{children}</Body>

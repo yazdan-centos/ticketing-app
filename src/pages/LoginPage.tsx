@@ -5,6 +5,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import styled from 'styled-components';
 import * as yup from 'yup';
 import { getErrorMessage } from '@/api/errors';
+import MapnaLogo from '@/assets/logo/MapnaLogo.jsx';
 import { useAuth } from '@/auth';
 import { LogoMark } from '@/components/layout/Sidebar';
 import { Alert } from '@/components/ui/Alert';
@@ -88,7 +89,7 @@ export const LoginPage = () => {
     <Page>
       <BrandPanel>
         <div style={{ display: 'flex', alignItems: 'center', width: "6.125rem",height:"6.125rem", gap: '1rem' }}>
-          <img  src="src/assets/img/logo.png" style={{ width: '100%', height: '100%' }} alt={fa.app.name} />
+          <MapnaLogo size="100%" backgroundColor="transparent" title={fa.app.name} />
         </div>
         <h2>{fa.app.name}</h2>
         <p>{fa.app.tagline}</p>

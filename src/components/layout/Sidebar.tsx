@@ -1,10 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import styled from 'styled-components';
 import { getVisibleNavGroups } from '@/app/navigation';
+import MapnaLogo from '@/assets/logo/MapnaLogo.jsx';
 import { useAuth, usePermission } from '@/auth';
 import { IconButton } from '@/components/ui/Button';
 import { LogoutIcon } from '@/components/ui/icons';
 import { fa } from '@/i18n/fa';
+
 
 const Aside = styled.aside<{ $desktop: boolean; $collapsed: boolean; $open: boolean }>`
   position: fixed;
@@ -44,8 +46,8 @@ export const LogoMark = styled.span`
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 60px;
+  height: 50px;
   border-radius: ${({ theme }) => theme.radius.md};
   background: transparent;
   color: #fff;
@@ -117,7 +119,7 @@ export const Sidebar = ({ isDesktop, collapsed, open, onNavigate }: SidebarProps
     <Aside id="app-sidebar" $desktop={isDesktop} $collapsed={collapsed} $open={open} aria-label={fa.app.mainNavigation}>
       <Brand $compact={compact}>
         <LogoMark>
-            <img  src="src/assets/img/mapna-logo.png" style={{ width: '100%', height: '100%' }} alt={fa.app.name} />
+          <MapnaLogo size="100%" backgroundColor="transparent" title={fa.app.name} />
         </LogoMark>
         {!compact && <span>{fa.app.name}</span>}
       </Brand>
