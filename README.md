@@ -24,7 +24,7 @@ Real-time ticket-reply notifications use STOMP over WebSocket at `/api/ws`, auth
 | `GET/POST /users`, `GET/PUT/DELETE /users/{id}` | `users.view` (or `tickets.assign`, staff only) / `users.manage` |
 | `…/customers`, `…/contracts`, `…/categories` | `*.view` / `*.manage` (contracts & categories lists also open to `tickets.create`) |
 | `GET/POST /tickets`, `GET/PUT/DELETE /tickets/{id}` | `tickets.view` / `create` / `edit` / `delete` |
-| `POST /tickets/{id}/comments` · `/status` · `/assign` | `tickets.comment` (+`internalNotes`) / `changeStatus` / `assign` |
+| `POST /tickets/{id}/comments` · `/resolve` · `/close` · `/assign` | `tickets.comment` (+`internalNotes`) / `changeStatus` / `changeStatus` / `assign` |
 | `GET /dashboard/stats` | `dashboard.view` |
 | `GET /permissions/roles`, `PUT /permissions/roles/{role}`, `GET/PUT /permissions/users/{id}` | `permissions.manage` |
 

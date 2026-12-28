@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { queryKeys } from '@/api/queryKeys';
 import { Can, useAuth, usePermission } from '@/auth';
-import { TicketStatusBadge } from '@/components/domain/Badges';
+import { ChatWaitingStateBadge, TicketStatusBadge } from '@/components/domain/Badges';
 import { Button, IconButton } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EditIcon, EyeIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
@@ -17,6 +17,7 @@ import { fa } from '@/i18n/fa';
 import { ticketService } from '@/services';
 import type { Ticket } from '@/types';
 import { TicketFormModal } from './TicketFormModal';
+import { isClosedStatus, showChatWaitingState } from './ticketLifecycle';
 import { useTicketMutations } from './useTicketMutations';
 
 export const TicketsPage = () => {
@@ -48,14 +49,23 @@ export const TicketsPage = () => {
     { key: 'title', title: fa.tickets.subject, width: '40%', type: 'string', sortable: true, searchable: true, render: (_, t) => <strong>{t.title}</strong> },
     ...(isCustomer ? [] : [{ key: 'customerName', title: fa.tickets.customer, type: 'string' as const, sortable: true, searchable: true, render: (_: unknown, t: Ticket) => t.customerName }]),
     { key: 'categoryName', filterOptions: categories, filterValue: row => String(row.categoryId), title: fa.tickets.category, type: 'string', sortable: true, searchable: true },
-    { key: 'status', filterOptions: enumLookup('statuses'), filterValue: row => row.status, title: fa.tickets.status, type: 'custom', sortable: true, searchable: true, format: (_, row) => fa.ticketStatus[row.status], align: 'center', render: (_, t) => <TicketStatusBadge status={t.status} /> },
+    { key: 'status', filterOptions: enumLookup('statuses'), filterValue: row => row.status, title: fa.tickets.status, type: 'custom', sortable: true, searchable: true, format: (_, row) => fa.ticketStatus[row.status], align: 'center', render: (_, t) => (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', justifyContent: 'center' }}>
+        <TicketStatusBadge status={t.status} />
+        {showChatWaitingState(t) && <ChatWaitingStateBadge state={t.chatWaitingState} />}
+      </div>
+    ) },
     {
       key: 'actions', title: fa.common.actions, type: 'custom', align: 'end', width: '130px',
       render: (_, t) => (
         <RowActions onClick={(event) => event.stopPropagation()}>
           <IconButton label={fa.common.view} onClick={() => navigate(`/tickets/${t.id}`)}><EyeIcon /></IconButton>
-          <Can permission="tickets.edit"><IconButton label={fa.common.edit} onClick={() => dialogs.openEdit(t)}><EditIcon /></IconButton></Can>
-          <Can permission="tickets.delete"><IconButton label={fa.common.delete} tone="danger" onClick={() => dialogs.askDelete(t)}><TrashIcon /></IconButton></Can>
+          {!isClosedStatus(t.status) && (
+            <>
+              <Can permission="tickets.edit"><IconButton label={fa.common.edit} onClick={() => dialogs.openEdit(t)}><EditIcon /></IconButton></Can>
+              <Can permission="tickets.delete"><IconButton label={fa.common.delete} tone="danger" onClick={() => dialogs.askDelete(t)}><TrashIcon /></IconButton></Can>
+            </>
+          )}
         </RowActions>
       ),
     },

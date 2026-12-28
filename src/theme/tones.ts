@@ -1,13 +1,19 @@
 import type { Tone } from './theme';
-import type { ContractStatus, Role, SlaLevel, TicketPriority, TicketStatus } from '@/types';
+import type { ChatWaitingState, ContractStatus, Role, SlaLevel, TicketPriority, TicketStatus } from '@/types';
 
 /** Maps domain enums to Badge tones (keeps colour decisions out of components). */
 export const ticketStatusTone: Record<TicketStatus, Tone> = {
   OPEN: 'info',
-  IN_PROGRESS: 'warning',
-  WAITING_CUSTOMER: 'brand',
+  UNASSIGNED: 'warning',
+  IN_PROGRESS: 'brand',
   RESOLVED: 'success',
   CLOSED: 'neutral',
+};
+
+export const chatWaitingTone: Record<ChatWaitingState, Tone> = {
+  NONE: 'neutral',
+  WAITING_CUSTOMER: 'warning',
+  WAITING_SUPPORT: 'info',
 };
 
 export const ticketPriorityTone: Record<TicketPriority, Tone> = {

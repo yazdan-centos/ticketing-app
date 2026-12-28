@@ -1,12 +1,17 @@
 import { fa } from '@/i18n/fa';
 import {
-  contractStatusTone, roleTone, slaTone, ticketPriorityTone, ticketStatusTone,
+  chatWaitingTone, contractStatusTone, roleTone, slaTone, ticketPriorityTone, ticketStatusTone,
 } from '@/theme/tones';
-import type { ContractStatus, Role, SlaLevel, TicketPriority, TicketStatus } from '@/types';
+import type {
+  ChatWaitingState, ContractStatus, Role, SlaLevel, TicketPriority, TicketStatus,
+} from '@/types';
 import { Badge } from '@/components/ui/Badge';
 
 export const TicketStatusBadge = ({ status }: { status: TicketStatus }) => (
   <Badge tone={ticketStatusTone[status]}>{fa.ticketStatus[status]}</Badge>
+);
+export const ChatWaitingStateBadge = ({ state }: { state: ChatWaitingState }) => (
+  <Badge tone={chatWaitingTone[state]}>{fa.chatWaitingState[state]}</Badge>
 );
 export const TicketPriorityBadge = ({ priority }: { priority: TicketPriority }) => (
   <Badge tone={ticketPriorityTone[priority]}>{fa.ticketPriority[priority]}</Badge>

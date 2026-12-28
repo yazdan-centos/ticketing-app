@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client';
 import type {
-  AssignRequest, CommentRequest, PageResponse, StatusChangeRequest, Ticket, TicketComment,
+  AssignRequest, CommentRequest, PageResponse, Ticket, TicketComment,
   TicketDetail, TicketFilter, TicketRequest,
 } from '@/types';
 import { cleanParams, collectPages } from './crud';
@@ -33,8 +33,10 @@ export const ticketService = {
     files.forEach(file => form.append('files', file));
     return (await apiClient.post<TicketComment>(path, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
   },
-  changeStatus: async (id: number, payload: StatusChangeRequest): Promise<TicketDetail> =>
-    (await apiClient.post<TicketDetail>(`/tickets/${id}/status`, payload)).data,
+  resolve: async (id: number): Promise<TicketDetail> =>
+    (await apiClient.post<TicketDetail>(`/tickets/${id}/resolve`)).data,
+  close: async (id: number): Promise<TicketDetail> =>
+    (await apiClient.post<TicketDetail>(`/tickets/${id}/close`)).data,
   assign: async (id: number, payload: AssignRequest): Promise<TicketDetail> =>
     (await apiClient.post<TicketDetail>(`/tickets/${id}/assign`, payload)).data,
 };

@@ -120,7 +120,6 @@ export interface TicketFilter extends PageParams {
 }
 
 export interface CommentRequest { body: string; internal: boolean }
-export interface StatusChangeRequest { status: TicketStatus }
 export interface AssignRequest { assigneeId: number | null }
 
 /* ---------- Dashboard ---------- */

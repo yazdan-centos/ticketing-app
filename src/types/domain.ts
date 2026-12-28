@@ -3,8 +3,12 @@ import type { PermissionKey } from './permissions';
 export const ROLES = ['ADMIN', 'MANAGER', 'EXPERT', 'CUSTOMER'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED'] as const;
+export const TICKET_STATUSES = ['OPEN', 'UNASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+/** Chat-session waiting state; kept separate from the persisted ticket lifecycle status. */
+export const CHAT_WAITING_STATES = ['NONE', 'WAITING_CUSTOMER', 'WAITING_SUPPORT'] as const;
+export type ChatWaitingState = (typeof CHAT_WAITING_STATES)[number];
 
 export const TICKET_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const;
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
@@ -14,15 +18,6 @@ export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
 export const SLA_LEVELS = ['BASIC', 'STANDARD', 'PREMIUM'] as const;
 export type SlaLevel = (typeof SLA_LEVELS)[number];
-
-/** Allowed status transitions – enforced by UI and mirrored by the backend. */
-export const TICKET_TRANSITIONS: Readonly<Record<TicketStatus, readonly TicketStatus[]>> = {
-  OPEN: ['IN_PROGRESS', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED'],
-  IN_PROGRESS: ['WAITING_CUSTOMER', 'RESOLVED', 'CLOSED'],
-  WAITING_CUSTOMER: ['IN_PROGRESS', 'RESOLVED', 'CLOSED'],
-  RESOLVED: ['IN_PROGRESS', 'CLOSED'],
-  CLOSED: ['IN_PROGRESS'],
-};
 
 /** Dates are ISO-8601 Gregorian strings on the wire (`yyyy-MM-dd` / ISO instant). Jalali is presentation only. */
 export type IsoDate = string;
@@ -82,6 +77,7 @@ export interface Ticket {
   title: string;
   description: string;
   status: TicketStatus;
+  chatWaitingState: ChatWaitingState;
   priority: TicketPriority;
   categoryId: number;
   categoryName: string;
@@ -95,6 +91,7 @@ export interface Ticket {
   createdByName: string;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
+  resolvedAt: IsoDateTime | null;
 }
 
 export interface TicketComment {

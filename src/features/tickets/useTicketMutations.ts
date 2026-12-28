@@ -4,12 +4,16 @@ import { queryKeys } from '@/api/queryKeys';
 import { useToast } from '@/components/ui/ToastContext';
 import { fa } from '@/i18n/fa';
 import { ticketService } from '@/services';
-import type { CommentRequest, TicketRequest, TicketStatus } from '@/types';
+import type { CommentRequest, TicketDetail, TicketRequest } from '@/types';
 
 /** Ticket mutations: every write refreshes the ticket lists/detail and the dashboard counters. */
 export const useTicketMutations = () => {
   const queryClient = useQueryClient();
   const toast = useToast();
+
+  const applyDetail = (detail: TicketDetail): void => {
+    queryClient.setQueryData(queryKeys.tickets.detail(detail.id), detail);
+  };
 
   const refresh = async (): Promise<void> => {
     await Promise.all([
@@ -23,12 +27,12 @@ export const useTicketMutations = () => {
     mutationFn: ({ payload, files, onProgress }: {
       payload: TicketRequest; files?: File[]; onProgress?: (percent: number) => void;
     }) => ticketService.create(payload, files, onProgress),
-    onSuccess: async () => { await refresh(); toast.success(fa.toast.created(fa.entities.ticket)); },
+    onSuccess: async (detail) => { applyDetail(detail); await refresh(); toast.success(fa.toast.created(fa.entities.ticket)); },
   });
 
   const update = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: TicketRequest }) => ticketService.update(id, payload),
-    onSuccess: async () => { await refresh(); toast.success(fa.toast.updated(fa.entities.ticket)); },
+    onSuccess: async (detail) => { applyDetail(detail); await refresh(); toast.success(fa.toast.updated(fa.entities.ticket)); },
   });
 
   const remove = useMutation({
@@ -43,17 +47,23 @@ export const useTicketMutations = () => {
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
-  const changeStatus = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: TicketStatus }) => ticketService.changeStatus(id, { status }),
-    onSuccess: async () => { await refresh(); toast.success(fa.toast.statusChanged); },
+  const resolve = useMutation({
+    mutationFn: ({ id }: { id: number }) => ticketService.resolve(id),
+    onSuccess: async (detail) => { applyDetail(detail); await refresh(); toast.success(fa.toast.resolved); },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  });
+
+  const close = useMutation({
+    mutationFn: ({ id }: { id: number }) => ticketService.close(id),
+    onSuccess: async (detail) => { applyDetail(detail); await refresh(); toast.success(fa.toast.closed); },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
   const assign = useMutation({
     mutationFn: ({ id, assigneeId }: { id: number; assigneeId: number | null }) => ticketService.assign(id, { assigneeId }),
-    onSuccess: async () => { await refresh(); toast.success(fa.toast.assigned); },
+    onSuccess: async (detail) => { applyDetail(detail); await refresh(); toast.success(fa.toast.assigned); },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
-  return { create, update, remove, addComment, changeStatus, assign };
+  return { create, update, remove, addComment, resolve, close, assign };
 };

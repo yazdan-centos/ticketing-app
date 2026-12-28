@@ -1,4 +1,6 @@
-import type { ContractStatus, Role, SlaLevel, TicketPriority, TicketStatus } from '@/types';
+import type {
+  ChatWaitingState, ContractStatus, Role, SlaLevel, TicketPriority, TicketStatus,
+} from '@/types';
 import type { PermissionKey, PermissionModule } from '@/types';
 import { formatNumber } from '@/utils/format';
 
@@ -117,11 +119,17 @@ export const fa = {
 
   ticketStatus: {
     OPEN: 'باز',
+    UNASSIGNED: 'تخصیص‌نیافته',
     IN_PROGRESS: 'در حال بررسی',
-    WAITING_CUSTOMER: 'در انتظار مشتری',
     RESOLVED: 'حل‌شده',
     CLOSED: 'بسته‌شده',
   } satisfies Record<TicketStatus, string>,
+
+  chatWaitingState: {
+    NONE: 'بدون انتظار',
+    WAITING_CUSTOMER: 'در انتظار پاسخ مشتری',
+    WAITING_SUPPORT: 'در انتظار پاسخ پشتیبانی',
+  } satisfies Record<ChatWaitingState, string>,
 
   ticketPriority: {
     LOW: 'کم',
@@ -251,7 +259,15 @@ export const fa = {
     backToList: 'بازگشت به فهرست تیکت‌ها',
     statusSection: 'وضعیت و ارجاع',
     currentStatus: 'وضعیت فعلی',
+    chatWaitingState: 'وضعیت گفتگو',
     noTransitions: 'تغییر وضعیت بیشتری ممکن نیست.',
+    resolveAction: 'حل تیکت',
+    closeAction: 'بستن تیکت',
+    resolveConfirmTitle: 'حل تیکت',
+    resolveConfirm: (code: string): string => `آیا از حل شدن تیکت «${code}» اطمینان دارید؟ تیکت حل‌شده همچنان قابل پیگیری و بستن است.`,
+    closeConfirmTitle: 'بستن تیکت',
+    closeConfirm: (code: string): string => `آیا از بستن تیکت «${code}» اطمینان دارید؟ تیکت بسته‌شده دیگر قابل بازگشت یا ویرایش نیست.`,
+    closedReadOnly: 'این تیکت بسته شده است و امکان تغییر یا ارسال پیام برای آن وجود ندارد.',
     unassign: 'بدون کارشناس',
     noInternalNotes: 'یادداشت داخلی ثبت نشده است.',
     selectAssignee: 'کارشناس را انتخاب کنید',
@@ -462,6 +478,8 @@ export const fa = {
     updated: (what: string): string => `${what} با موفقیت ویرایش شد.`,
     deleted: (what: string): string => `${what} با موفقیت حذف شد.`,
     statusChanged: 'وضعیت تیکت تغییر کرد.',
+    resolved: 'تیکت حل شد.',
+    closed: 'تیکت بسته شد.',
     assigned: 'ارجاع تیکت انجام شد.',
     commentAdded: 'پیام شما ثبت شد.',
     permissionsSaved: 'دسترسی‌ها ذخیره شد.',

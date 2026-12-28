@@ -8,9 +8,11 @@ import * as yup from 'yup';
 import { ApiRequestError } from '@/api/errors';
 import { queryKeys } from '@/api/queryKeys';
 import { Can, useAuth, usePermission } from '@/auth';
-import { RoleBadge, TicketPriorityBadge, TicketStatusBadge } from '@/components/domain/Badges';
+import { RoleBadge, ChatWaitingStateBadge, TicketPriorityBadge, TicketStatusBadge } from '@/components/domain/Badges';
+import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EditIcon } from '@/components/ui/icons';
 import { Textarea } from '@/components/ui/Input';
 import { Card, PageHeader } from '@/components/ui/Layout';
@@ -18,10 +20,10 @@ import { Select } from '@/components/ui/Select';
 import { LoadingBlock } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { useDisclosure } from '@/hooks';
-import { enumLookup, staffOptions } from '@/services/optionsService';
+import { staffOptions } from '@/services/optionsService';
 import { fa } from '@/i18n/fa';
 import { ticketService } from '@/services';
-import { TICKET_TRANSITIONS, type TicketComment, type TicketDetail } from '@/types';
+import type { TicketComment, TicketDetail } from '@/types';
 import { formatJalaliDateTime } from '@/utils/format';
 import { FileDropzone, formatBytes } from '@/data-table/components/fileDropzone';
 import { attachmentService } from '@/services/attachmentService';
@@ -32,6 +34,9 @@ import {
 } from '@/utils/validation';
 import { TicketFormModal } from './TicketFormModal';
 import { buildTicketInfoPresentation, isCustomerViewer } from './ticketPresentation';
+import {
+  canAssignTicket, canCloseTicket, canResolveTicket, isClosedStatus, showChatWaitingState,
+} from './ticketLifecycle';
 import { useTicketMutations } from './useTicketMutations';
 
 const Layout = styled.div`
@@ -166,12 +171,14 @@ const ReplyComposer = ({ ticketId }: { ticketId: number }) => <Composer ticketId
 const Body = ({ ticket }: { ticket: TicketDetail }) => {
   const { user } = useAuth();
   const { can } = usePermission();
-  const { changeStatus, assign } = useTicketMutations();
+  const { resolve, close, assign } = useTicketMutations();
   const editModal = useDisclosure();
-  const staff = useQuery({ ...staffOptions, enabled: can('tickets.assign') });
-  const statuses = useQuery({ ...enumLookup('statuses'), enabled: can('tickets.changeStatus') });
+  const staff = useQuery({ ...staffOptions, enabled: can('tickets.assign') && !isClosedStatus(ticket.status) });
   const [assigneeDraft, setAssigneeDraft] = useState<string | null>(null);
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
   const isCustomer = isCustomerViewer(user);
+  const closed = isClosedStatus(ticket.status);
   const info = buildTicketInfoPresentation({
     ticket,
     viewer: user,
@@ -182,12 +189,16 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
 
   const publicComments = ticket.comments.filter((c) => !c.internal);
   const notes = ticket.comments.filter((c) => c.internal);
-  const nextStatuses = TICKET_TRANSITIONS[ticket.status].flatMap(status => {
-    const option = statuses.data?.find(item => item.value === status);
-    return option ? [{ status, label: option.label }] : [];
-  });
   const assigneeValue = assigneeDraft ?? String(ticket.assigneeId ?? '');
   const assigneeChanged = assigneeValue !== String(ticket.assigneeId ?? '');
+  const canResolve = canResolveTicket({
+    status: ticket.status, role: user?.role, canChangeStatus: can('tickets.changeStatus'),
+  });
+  const canClose = canCloseTicket({
+    status: ticket.status, role: user?.role, canChangeStatus: can('tickets.changeStatus'),
+  });
+  const canAssign = can('tickets.assign') && canAssignTicket(ticket.status);
+  const showManagementCard = !closed && (canResolve || canClose || canAssign);
 
   return (
     <>
@@ -196,13 +207,17 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
         subtitle={ticket.code}
         actions={(
           <>
-            <Can permission="tickets.edit">
-              <Button variant="secondary" icon={<EditIcon />} onClick={editModal.open}>{fa.common.edit}</Button>
-            </Can>
+            {!closed && (
+              <Can permission="tickets.edit">
+                <Button variant="secondary" icon={<EditIcon />} onClick={editModal.open}>{fa.common.edit}</Button>
+              </Can>
+            )}
             <Link to="/tickets">{fa.tickets.backToList}</Link>
           </>
         )}
       />
+
+      {closed && <Alert tone="info">{fa.tickets.closedReadOnly}</Alert>}
 
       <Layout>
         <Column>
@@ -216,10 +231,10 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
             {publicComments.length === 0 ? (
               <EmptyState
                 title={fa.tickets.noComments}
-                hint={isCustomer && can('tickets.comment') ? fa.tickets.noCommentsCustomerHint : undefined}
+                hint={isCustomer && can('tickets.comment') && !closed ? fa.tickets.noCommentsCustomerHint : undefined}
               />
             ) : publicComments.map((c) => <CommentItem key={c.id} comment={c} />)}
-            <Can permission="tickets.comment"><ReplyComposer ticketId={ticket.id} /></Can>
+            {!closed && <Can permission="tickets.comment"><ReplyComposer ticketId={ticket.id} /></Can>}
           </Card>
 
           {!isCustomer && (
@@ -228,9 +243,11 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
                 <Heading>{fa.tickets.internalNotes}</Heading>
                 <Hint>{fa.tickets.internalHint}</Hint>
                 {notes.length === 0 ? <EmptyState title={fa.tickets.noInternalNotes} /> : notes.map((c) => <CommentItem key={c.id} comment={c} />)}
-                <Can permission="tickets.comment">
-                  <Composer ticketId={ticket.id} internal placeholder={fa.tickets.notePlaceholder} submitLabel={fa.tickets.addNote} />
-                </Can>
+                {!closed && (
+                  <Can permission="tickets.comment">
+                    <Composer ticketId={ticket.id} internal placeholder={fa.tickets.notePlaceholder} submitLabel={fa.tickets.addNote} />
+                  </Can>
+                )}
               </Card>
             </Can>
           )}
@@ -242,6 +259,9 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
             <Facts>
               {info.showStatus && (
                 <><dt>{fa.tickets.status}</dt><dd><TicketStatusBadge status={ticket.status} /></dd></>
+              )}
+              {showChatWaitingState(ticket) && (
+                <><dt>{fa.tickets.chatWaitingState}</dt><dd><ChatWaitingStateBadge state={ticket.chatWaitingState} /></dd></>
               )}
               {info.showPriority && (
                 <><dt>{fa.tickets.priority}</dt><dd><TicketPriorityBadge priority={ticket.priority} /></dd></>
@@ -264,61 +284,99 @@ const Body = ({ ticket }: { ticket: TicketDetail }) => {
             </Facts>
           </Card>
 
-          {info.showManagementControls && (
+          {info.showManagementControls && showManagementCard && (
             <Can anyOf={['tickets.changeStatus', 'tickets.assign']}>
               <Card>
                 <Heading>{fa.tickets.statusSection}</Heading>
-                <Can permission="tickets.changeStatus">
-                  <Hint>{fa.tickets.changeStatus}</Hint>
-                  {statuses.isError ? <ErrorState onRetry={() => void statuses.refetch()} /> :
-                    statuses.isPending ? <LoadingBlock /> : nextStatuses.length === 0 ? <Hint>{fa.tickets.noTransitions}</Hint> : (
-                    <ButtonRow>
-                      {nextStatuses.map(({ status, label }) => (
-                        <Button
-                          key={status}
-                          size="sm"
-                          variant="secondary"
-                          loading={changeStatus.isPending && changeStatus.variables?.status === status}
-                          disabled={changeStatus.isPending}
-                          onClick={() => changeStatus.mutate({ id: ticket.id, status })}
-                        >
-                          {label}
-                        </Button>
-                      ))}
-                    </ButtonRow>
-                  )}
-                </Can>
-
-                <Can permission="tickets.assign">
-                  <AssignRow style={{ marginBlockStart: '1.25rem' }}>
-                    <Select
-                      label={fa.tickets.assign}
-                      placeholder={fa.common.unassigned}
-                      options={staff.data?.map(({ label, value }) => ({ label, value })) ?? []}
-                      value={assigneeValue}
-                      onChange={(event) => setAssigneeDraft(event.target.value)}
-                    />
-                    <div>
+                {(canResolve || canClose) && (
+                  <ButtonRow>
+                    {canResolve && (
                       <Button
                         size="sm"
-                        disabled={!assigneeChanged}
-                        loading={assign.isPending}
-                        onClick={() => assign.mutate(
-                          { id: ticket.id, assigneeId: assigneeValue === '' ? null : Number(assigneeValue) },
-                          { onSuccess: () => setAssigneeDraft(null) },
-                        )}
+                        variant="secondary"
+                        loading={resolve.isPending}
+                        disabled={resolve.isPending || close.isPending}
+                        onClick={() => setResolveOpen(true)}
                       >
-                        {fa.tickets.assignAction}
+                        {fa.tickets.resolveAction}
                       </Button>
-                    </div>
-                  </AssignRow>
-                </Can>
+                    )}
+                    {canClose && (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        loading={close.isPending}
+                        disabled={resolve.isPending || close.isPending}
+                        onClick={() => setCloseOpen(true)}
+                      >
+                        {fa.tickets.closeAction}
+                      </Button>
+                    )}
+                  </ButtonRow>
+                )}
+
+                {canAssign && (
+                  <Can permission="tickets.assign">
+                    <AssignRow style={{ marginBlockStart: canResolve || canClose ? '1.25rem' : 0 }}>
+                      <Select
+                        label={fa.tickets.assign}
+                        placeholder={fa.common.unassigned}
+                        options={staff.data?.map(({ label, value }) => ({ label, value })) ?? []}
+                        value={assigneeValue}
+                        onChange={(event) => setAssigneeDraft(event.target.value)}
+                      />
+                      <div>
+                        <Button
+                          size="sm"
+                          disabled={!assigneeChanged}
+                          loading={assign.isPending}
+                          onClick={() => assign.mutate(
+                            { id: ticket.id, assigneeId: assigneeValue === '' ? null : Number(assigneeValue) },
+                            { onSuccess: () => setAssigneeDraft(null) },
+                          )}
+                        >
+                          {fa.tickets.assignAction}
+                        </Button>
+                      </div>
+                    </AssignRow>
+                  </Can>
+                )}
               </Card>
             </Can>
           )}
         </Column>
       </Layout>
       <TicketFormModal open={editModal.isOpen} ticket={ticket} onClose={editModal.close} />
+      <ConfirmDialog
+        open={resolveOpen}
+        title={fa.tickets.resolveConfirmTitle}
+        message={fa.tickets.resolveConfirm(ticket.code)}
+        confirmLabel={fa.tickets.resolveAction}
+        tone="primary"
+        busy={resolve.isPending}
+        onCancel={() => setResolveOpen(false)}
+        onConfirm={async () => {
+          try {
+            await resolve.mutateAsync({ id: ticket.id });
+            setResolveOpen(false);
+          } catch { /* error toast is shown by the mutation hook */ }
+        }}
+      />
+      <ConfirmDialog
+        open={closeOpen}
+        title={fa.tickets.closeConfirmTitle}
+        message={fa.tickets.closeConfirm(ticket.code)}
+        confirmLabel={fa.tickets.closeAction}
+        tone="danger"
+        busy={close.isPending}
+        onCancel={() => setCloseOpen(false)}
+        onConfirm={async () => {
+          try {
+            await close.mutateAsync({ id: ticket.id });
+            setCloseOpen(false);
+          } catch { /* error toast is shown by the mutation hook */ }
+        }}
+      />
     </>
   );
 };
