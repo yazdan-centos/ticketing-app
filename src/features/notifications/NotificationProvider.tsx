@@ -5,35 +5,36 @@ import { Client, type IMessage, type StompSubscription } from '@stomp/stompjs';
 import { sessionStore } from '@/api';
 import { useAuth } from '@/auth';
 import { env } from '@/config/env';
-import type { TicketReplyNotification } from '@/types';
+import type { NotificationAudience, TicketReplyNotification } from '@/types';
 import { useNotificationConsent } from './NotificationConsentContext';
-import { canShowNotificationToast } from './consent';
-import { NOTIFICATION_TOAST_DURATION_MS } from './notificationConstants';
 import { NotificationDedupe } from './notificationDedupe';
 import {
   TICKET_REPLIES_SUBSCRIPTION, parseTicketReplyNotification,
 } from './notificationPayload';
+import { canNotifyViewer } from './notificationRouting';
 import { NotificationToast } from './NotificationToast';
 import { applyTicketReplyNotification } from './ticketReplyUpdates';
 
 const RECONNECT_DELAY_MS = 5000;
+
+interface ActiveToast {
+  notification: TicketReplyNotification;
+  audience: NotificationAudience;
+}
 
 export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const { user, status } = useAuth();
   const { consent } = useNotificationConsent();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [toast, setToast] = useState<TicketReplyNotification | null>(null);
+  const [toast, setToast] = useState<ActiveToast | null>(null);
   const dedupeRef = useRef(new NotificationDedupe());
-  const toastTimerRef = useRef<number | null>(null);
   const consentRef = useRef(consent);
   consentRef.current = consent;
+  const userRef = useRef(user);
+  userRef.current = user;
 
   const clearToast = useCallback(() => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
     setToast(null);
   }, []);
 
@@ -43,20 +44,18 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     if (!dedupeRef.current.accept(notification)) return;
 
     void applyTicketReplyNotification(queryClient, notification);
-    if (!canShowNotificationToast(consentRef.current)) return;
+    const viewer = userRef.current;
+    if (!viewer) return;
+    const audience = canNotifyViewer({ id: viewer.id, role: viewer.role }, notification, consentRef.current);
+    if (!audience) return;
 
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    setToast(notification);
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast((current) => (current?.eventId === notification.eventId ? null : current));
-      toastTimerRef.current = null;
-    }, NOTIFICATION_TOAST_DURATION_MS);
+    setToast({ notification, audience });
   }, [queryClient]);
 
   const handleMessageRef = useRef(handleMessage);
   handleMessageRef.current = handleMessage;
 
-  const active = status === 'authenticated' && user?.role === 'CUSTOMER';
+  const active = status === 'authenticated' && user !== null;
   const userId = user?.id ?? null;
 
   useEffect(() => {
@@ -104,20 +103,18 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [active, userId]);
 
-  useEffect(() => () => {
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-  }, []);
-
   return (
     <>
       {children}
       {toast && (
         <NotificationToast
-          notification={toast}
+          notification={toast.notification}
+          audience={toast.audience}
           onOpen={() => {
-            navigate(`/tickets/${toast.ticketId}`);
+            navigate(`/tickets/${toast.notification.ticketId}`);
             clearToast();
           }}
+          onClose={clearToast}
         />
       )}
     </>

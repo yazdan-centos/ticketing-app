@@ -17,6 +17,9 @@ const tones = {
   warning: { fg: '#8A4F00', bg: '#FFF3D6', border: '#F2D189' },
   info: { fg: '#175A9E', bg: '#E7F0FA', border: '#A9CBEE' },
   danger: { fg: '#A4170F', bg: '#FDECEA', border: '#F4B4AE' },
+  purple: { fg: '#5B21B6', bg: '#F3E8FF', border: '#D8B4FE' },
+  blue: { fg: '#175A9E', bg: '#E7F0FA', border: '#A9CBEE' },
+  orange: { fg: '#9A4A00', bg: '#FFF1E2', border: '#F5C28F' },
 } as const;
 
 export const theme = {
@@ -98,6 +101,9 @@ const darkTones = {
   warning: { fg: '#F6CB82', bg: '#392D1B', border: '#715738' },
   info: { fg: '#A3CEFF', bg: '#1C3047', border: '#385C80' },
   danger: { fg: '#FFADA7', bg: '#402425', border: '#824846' },
+  purple: { fg: '#D8B4FE', bg: '#2E1B45', border: '#6B3FA0' },
+  blue: { fg: '#A3CEFF', bg: '#1C3047', border: '#385C80' },
+  orange: { fg: '#FFC48A', bg: '#3B2614', border: '#7A4E28' },
 };
 
 export const darkTheme: AppTheme = {

@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import styled from 'styled-components';
+import { queryKeys } from '@/api/queryKeys';
 import { findNavItem } from '@/app/navigation';
 import { useAuth } from '@/auth';
 import { RoleBadge } from '@/components/domain/Badges';
 import { IconButton } from '@/components/ui/Button';
 import { MenuIcon } from '@/components/ui/icons';
+import { customerService } from '@/services';
 import { ThemeToggle } from '@/theme/ThemeToggle';
 import { fa } from '@/i18n/fa';
 import { shouldShowRoleLabel } from '@/utils/userPresentation';
@@ -41,12 +44,33 @@ const UserInfo = styled.div`
   ${({ theme }) => theme.media.up.md} { display: flex; }
 `;
 
+const Names = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: ${({ theme }) => theme.spacing[2]};
+  min-width: 0;
+`;
+
+const CustomerName = styled.span`
+  color: #402425;
+  font-weight: ${({ theme }) => theme.typography.weight.bold};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 interface HeaderProps { onToggleSidebar: () => void; sidebarExpanded: boolean }
 
 export const Header = ({ onToggleSidebar, sidebarExpanded }: HeaderProps) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const title = findNavItem(pathname)?.label ?? fa.app.name;
+  const customerId = user?.customerId ?? null;
+  const { data: customer } = useQuery({
+    queryKey: queryKeys.customers.detail(customerId ?? 0),
+    queryFn: () => customerService.get(customerId as number),
+    enabled: customerId !== null,
+  });
 
   useEffect(() => { document.title = `${title} | ${fa.app.name}`; }, [title]);
 
@@ -64,7 +88,10 @@ export const Header = ({ onToggleSidebar, sidebarExpanded }: HeaderProps) => {
       <ThemeToggle />
       {user && (
         <UserInfo aria-label={fa.app.currentUser}>
-          <span>{user.fullName}</span>
+          <Names>
+            <span>{user.fullName}</span>
+            {customer?.name && <CustomerName>{customer.name}</CustomerName>}
+          </Names>
           {shouldShowRoleLabel(user.role) && <RoleBadge role={user.role} />}
         </UserInfo>
       )}

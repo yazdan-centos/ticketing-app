@@ -4,7 +4,8 @@ import {
   NOTIFICATION_CONSENT_COOKIE, NOTIFICATION_CONSENT_MAX_AGE,
   buildNotificationConsentCookie, canShowNotificationToast, parseNotificationConsent,
 } from '../src/features/notifications/consent.ts';
-import { NOTIFICATION_TOAST_DURATION_MS } from '../src/features/notifications/notificationConstants.ts';
+import { NOTIFICATION_TONE_BY_AUDIENCE } from '../src/features/notifications/notificationConstants.ts';
+import { canNotifyViewer, resolveNotificationAudience } from '../src/features/notifications/notificationRouting.ts';
 import { resolveWebSocketUrl } from '../src/utils/wsUrl.ts';
 import {
   TICKET_REPLIES_SUBSCRIPTION, notificationDedupeKey, parseTicketReplyNotification,
@@ -29,7 +30,6 @@ test('notification consent is only granted by an explicit granted cookie', () =>
   assert.equal(canShowNotificationToast('granted'), true);
   assert.equal(canShowNotificationToast('denied'), false);
   assert.equal(canShowNotificationToast(null), false);
-  assert.equal(NOTIFICATION_TOAST_DURATION_MS, 3000);
 });
 
 test('notification consent cookie keeps safe attributes and is separate from auth', () => {
@@ -90,4 +90,80 @@ test('ticket detail query key targets only the notified ticket', () => {
   assert.deepEqual(queryKeys.tickets.detail(42), ['tickets', 'detail', 42]);
   assert.notDeepEqual(queryKeys.tickets.detail(42), queryKeys.tickets.detail(43));
   assert.notDeepEqual(queryKeys.tickets.detail(42), queryKeys.tickets.lists());
+});
+
+test('notification payload accepts optional routing metadata and drops invalid values', () => {
+  const withRouting = parseTicketReplyNotification({
+    ...notification,
+    authorRole: 'CUSTOMER',
+    assigneeId: 7,
+    priority: 'HIGH',
+  });
+  assert.deepEqual(withRouting, {
+    ...notification, authorRole: 'CUSTOMER', assigneeId: 7, priority: 'HIGH',
+  });
+
+  const unassigned = parseTicketReplyNotification({ ...notification, assigneeId: null });
+  assert.equal(unassigned.assigneeId, null);
+
+  const invalid = parseTicketReplyNotification({
+    ...notification, authorRole: 'SUPERUSER', assigneeId: -3, priority: 'CRITICAL',
+  });
+  assert.deepEqual(invalid, notification);
+  assert.equal('authorRole' in invalid, false);
+  assert.equal('assigneeId' in invalid, false);
+  assert.equal('priority' in invalid, false);
+});
+
+test('experts are notified only for customer replies on tickets assigned to them', () => {
+  const expert = { id: 7, role: 'EXPERT' };
+  const customerReply = { ...notification, authorRole: 'CUSTOMER', assigneeId: 7, priority: 'LOW' };
+  assert.equal(resolveNotificationAudience(expert, customerReply), 'EXPERT');
+  assert.equal(resolveNotificationAudience(expert, { ...customerReply, assigneeId: 8 }), null);
+  assert.equal(resolveNotificationAudience(expert, { ...customerReply, assigneeId: null }), null);
+  assert.equal(resolveNotificationAudience(expert, { ...customerReply, authorRole: 'MANAGER' }), null);
+  assert.equal(resolveNotificationAudience(expert, { ...customerReply, authorRole: undefined }), null);
+});
+
+test('managers and admins are notified for unassigned or high-priority customer replies', () => {
+  const manager = { id: 2, role: 'MANAGER' };
+  const admin = { id: 1, role: 'ADMIN' };
+  const base = { ...notification, authorRole: 'CUSTOMER', assigneeId: 7, priority: 'MEDIUM' };
+  assert.equal(resolveNotificationAudience(manager, base), null);
+  assert.equal(resolveNotificationAudience(manager, { ...base, assigneeId: null }), 'MANAGER');
+  assert.equal(resolveNotificationAudience(manager, { ...base, priority: 'HIGH' }), 'MANAGER');
+  assert.equal(resolveNotificationAudience(manager, { ...base, priority: 'URGENT' }), 'MANAGER');
+  assert.equal(resolveNotificationAudience(manager, { ...base, authorRole: 'EXPERT', assigneeId: null }), null);
+  assert.equal(resolveNotificationAudience(admin, { ...base, assigneeId: null }), 'MANAGER');
+  assert.equal(resolveNotificationAudience(admin, { ...base, priority: 'URGENT' }), 'MANAGER');
+});
+
+test('customers are notified for staff replies and legacy events, never their own replies', () => {
+  const customer = { id: 5, role: 'CUSTOMER' };
+  assert.equal(resolveNotificationAudience(customer, { ...notification, authorRole: 'EXPERT' }), 'CUSTOMER');
+  assert.equal(resolveNotificationAudience(customer, { ...notification, authorRole: 'MANAGER' }), 'CUSTOMER');
+  assert.equal(resolveNotificationAudience(customer, { ...notification, authorRole: 'ADMIN' }), 'CUSTOMER');
+  assert.equal(resolveNotificationAudience(customer, notification), 'CUSTOMER');
+  assert.equal(resolveNotificationAudience(customer, { ...notification, authorRole: 'CUSTOMER' }), null);
+});
+
+test('customer toasts require consent while staff toasts do not', () => {
+  const customer = { id: 5, role: 'CUSTOMER' };
+  const staffReply = { ...notification, authorRole: 'EXPERT' };
+  assert.equal(canNotifyViewer(customer, staffReply, 'granted'), 'CUSTOMER');
+  assert.equal(canNotifyViewer(customer, staffReply, 'denied'), null);
+  assert.equal(canNotifyViewer(customer, staffReply, null), null);
+
+  const manager = { id: 2, role: 'MANAGER' };
+  const customerReply = { ...notification, authorRole: 'CUSTOMER', assigneeId: null, priority: 'LOW' };
+  assert.equal(canNotifyViewer(manager, customerReply, null), 'MANAGER');
+  assert.equal(canNotifyViewer(manager, customerReply, 'denied'), 'MANAGER');
+});
+
+test('toast colors are mapped per recipient audience', () => {
+  assert.deepEqual(NOTIFICATION_TONE_BY_AUDIENCE, {
+    MANAGER: 'purple',
+    EXPERT: 'blue',
+    CUSTOMER: 'orange',
+  });
 });

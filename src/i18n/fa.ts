@@ -91,7 +91,9 @@ export const fa = {
     consentEnable: 'فعال کردن اعلان‌ها',
     consentDecline: 'رد کردن',
     newReply: (code: string): string => `پاسخ جدید برای تیکت ${code}`,
+    customerReply: (code: string): string => `پاسخ مشتری برای تیکت ${code}`,
     viewTicket: 'مشاهده گفتگو',
+    dismiss: 'بستن اعلان',
   },
 
   nav: {

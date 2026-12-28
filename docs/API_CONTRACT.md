@@ -1256,7 +1256,7 @@ Downloads a file as an attachment. The caller must be able to view the ticket an
 
 ## Real-time ticket reply notifications
 
-Staff public replies on a customer ticket are delivered over STOMP/WebSocket at `/api/ws`. The client resolves the endpoint from `VITE_API_BASE_URL` (or optional `VITE_WS_URL`) and sends the existing JWT in the STOMP `CONNECT` frame as `Authorization: Bearer <token>`. Customers subscribe only to `/user/queue/ticket-replies` and receive:
+Public replies on a ticket are delivered over STOMP/WebSocket at `/api/ws` on `/user/queue/ticket-replies`. The client resolves the endpoint from `VITE_API_BASE_URL` (or optional `VITE_WS_URL`) and sends the existing JWT in the STOMP `CONNECT` frame as `Authorization: Bearer <token>`. Every authenticated role subscribes to `/user/queue/ticket-replies` and receives:
 
 ```json
 {
@@ -1264,8 +1264,21 @@ Staff public replies on a customer ticket are delivered over STOMP/WebSocket at 
   "ticketId": 1,
   "ticketCode": "TKT-1001",
   "ticketTitle": "Login panel error",
-  "occurredAt": "2026-12-25T10:00:00.000Z"
+  "occurredAt": "2026-12-25T10:00:00.000Z",
+  "authorRole": "CUSTOMER",
+  "assigneeId": 7,
+  "priority": "HIGH"
 }
 ```
 
-The event never includes comment bodies, internal notes, author details or customer information. The client invalidates only the affected ticket-detail query and shows a bottom-left toast for three seconds only when the explicit `ticketing_notification_consent=granted` cookie is present. Missing or denied consent suppresses the toast; authentication remains in `sessionStorage`.
+`authorRole` is the reply author's Role. `assigneeId` is the ticket's current assignee (`null` when unassigned). `priority` is the ticket priority. The event never includes comment bodies, internal notes, author names or customer information. Legacy events may omit `authorRole`, `assigneeId` and `priority`; the client treats them as staff replies for customers only.
+
+Server routing and client-side filtering:
+
+| Reply author | Recipient | Condition |
+|---|---|---|
+| Staff (`ADMIN`, `MANAGER`, `EXPERT`) | Ticket's customer users | Always; customer consent still required for the toast. |
+| `CUSTOMER` | Assigned `EXPERT` | `assigneeId` equals that expert's user ID. |
+| `CUSTOMER` | `MANAGER` / `ADMIN` | Ticket is unassigned (`assigneeId` is `null`) or `priority` is `HIGH` or `URGENT`. |
+
+The server delivers each event only to eligible recipients (never to the reply author). The client re-applies the same conditions before showing a toast. The client invalidates only the affected ticket-detail query and shows a bottom-left toast that stays open until the user closes it (no auto-dismiss). Toast colors: manager/admin purple, expert blue, customer orange. Customer toasts require the explicit `ticketing_notification_consent=granted` cookie; missing or denied consent suppresses the customer toast. Staff toasts are not gated by that cookie. Authentication remains in `sessionStorage`.
