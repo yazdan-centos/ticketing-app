@@ -29,6 +29,7 @@ export type IsoDate = string;
 export type IsoDateTime = string;
 
 export interface User {
+  version: number;
   id: number;
   username: string;
   fullName: string;

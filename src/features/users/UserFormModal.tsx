@@ -119,6 +119,7 @@ export const UserFormModal = ({ open, user, onClose, onSubmit }: Props) => {
       onSubmit={(values) => {
         const role: Role = values.role;
         return onSubmit(user?.id ?? null, {
+          ...(user && { version: user.version }),
           username: values.username,
           fullName: values.fullName,
           email: values.email,

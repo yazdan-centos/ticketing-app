@@ -52,6 +52,8 @@ export interface LoginResponse {
 /* ---------- Basic data ---------- */
 
 export interface UserRequest {
+  /** Required on update. */
+  version?: number;
   username: string;
   fullName: string;
   email: string;
